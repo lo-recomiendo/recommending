@@ -85,11 +85,15 @@ def horarios(n):
     tz = ZoneInfo(os.getenv("ZONA_HORARIA", "America/New_York"))
     horas = [h.strip() for h in os.getenv("HORAS_PUBLICACION", "09:00,13:00,19:00").split(",")]
     ahora, dia, out = datetime.now(tz), datetime.now(tz).date(), []
+    ocupados = set()
+    if REGISTRO.exists():
+        with open(REGISTRO, encoding="utf-8") as f:
+            ocupados = {r["cuando"] for r in csv.DictReader(f) if r.get("estado") == "programado"}
     while len(out) < n:
         for h in horas:
             hh, mm = map(int, h.split(":"))
             t = datetime(dia.year, dia.month, dia.day, hh, mm, tzinfo=tz)
-            if t > ahora + timedelta(minutes=20) and len(out) < n:
+            if t > ahora + timedelta(minutes=20) and len(out) < n and t.isoformat() not in ocupados:
                 out.append(t.isoformat())
         dia += timedelta(days=1)
     return out
