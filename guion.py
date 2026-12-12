@@ -1,0 +1,99 @@
+"""Genera el guion (hook, 3 puntos, CTA) y el caption de cada producto."""
+import json
+import os
+import random
+
+import requests
+
+DISCLOSURE = {
+    "es": "#ad · Como Asociado de Amazon gano con las compras que califican.",
+    "en": "#ad · As an Amazon Associate I earn from qualifying purchases.",
+}
+
+HOOKS = {
+    "es": [
+        "Esto se está agotando en Amazon y ya sé por qué.",
+        "No compres otro {nombre} sin ver esto.",
+        "El producto más viral de Amazon esta semana.",
+        "Ojalá hubiera encontrado esto antes.",
+    ],
+    "en": [
+        "This keeps selling out on Amazon and I get why.",
+        "Don't buy another {nombre} before seeing this.",
+        "The most viral Amazon find this week.",
+        "I wish I had found this sooner.",
+    ],
+}
+
+CTA = {
+    "es": "El link está en mi perfil. Guárdalo para después.",
+    "en": "Link is in my bio. Save this for later.",
+}
+
+
+def _plantilla(p, idioma):
+    puntos = [b.strip() for b in p["beneficios"].split("|") if b.strip()][:3]
+    hook = random.choice(HOOKS[idioma]).format(nombre=p["nombre"].lower())
+    caption = f"{p['nombre']} 🔥\n" + "\n".join(f"✅ {x}" for x in puntos)
+    return {"hook": hook, "puntos": puntos, "cta": CTA[idioma], "caption": caption}
+
+
+def _claude(p, idioma):
+    lengua = "español latino neutro" if idioma == "es" else "English (US)"
+    prompt = (
+        f"Escribe el guion de un reel vertical de 20-30 segundos en {lengua} para promocionar "
+        f"este producto de Amazon como afiliado.\nProducto: {p['nombre']}\n"
+        f"Beneficios reales (de la ficha de Amazon): {p['beneficios']}\n"
+        "Reglas: no inventes datos ni precios, no prometas resultados, frases cortas habladas. "
+        "Responde SOLO JSON: {\"hook\": str (máx 12 palabras, que detenga el scroll), "
+        "\"puntos\": [3 str de máx 12 palabras], \"cta\": str (invita al link en el perfil), "
+        "\"caption\": str (2-4 líneas con emojis, sin hashtags), "
+        "\"hashtags\": str (4 hashtags de nicho del producto separados por espacio)}"
+    )
+    r = requests.post(
+        "https://api.anthropic.com/v1/messages",
+        headers={
+            "x-api-key": os.environ["ANTHROPIC_API_KEY"],
+            "anthropic-version": "2023-06-01",
+            "content-type": "application/json",
+        },
+        json={
+            "model": os.getenv("ANTHROPIC_MODEL", "claude-haiku-5-5"),
+            "max_tokens": 600,
+            "messages": [{"role": "user", "content": prompt}],
+        },
+        timeout=60,
+    )
+    r.raise_for_status()
+    texto = r.json()["content"][0]["text"]
+    texto = texto[texto.find("{"): texto.rfind("}") + 1]
+    g = json.loads(texto)
+    g["puntos"] = g["puntos"][:3]
+    return g
+
+
+def crear_guion(p, idioma="en"):
+    g = None
+    if os.getenv("ANTHROPIC_API_KEY"):
+        try:
+            g = _claude(p, idioma)
+        except Exception as e:  # noqa: BLE001
+            print(f"  ! IA falló ({e}); uso plantilla")
+    if not g:
+        g = _plantilla(p, idioma)
+
+    tags = (p.get("hashtags", "") + " " + g.get("hashtags", "")).split()
+    g["hashtags_final"] = " ".join(dict.fromkeys(t if t.startswith("#") else "#" + t for t in tags))
+    link_bio = os.getenv("LINK_BIO", "")
+    tag = os.getenv("AMAZON_TAG", "")
+    link_directo = f"https://www.amazon.com/dp/{p['asin']}?tag={tag}" if tag else ""
+    g["segmentos"] = [g["hook"], *g["puntos"], g["cta"]]
+    g["caption_final"] = (
+        f"{g['caption']}\n\n👉 {'Link en mi perfil' if idioma == 'es' else 'Link in bio'}"
+        f"{' · ' + link_bio if link_bio else ''}\n\n{DISCLOSURE[idioma]}\n\n{g['hashtags_final']}"
+    ).strip()
+    # YouTube y Facebook sí permiten links clicables en la descripción
+    g["caption_con_link"] = g["caption_final"].replace(
+        f"\n\n{DISCLOSURE[idioma]}", f"\n🛒 {link_directo}\n\n{DISCLOSURE[idioma]}"
+    ) if link_directo else g["caption_final"]
+    return g

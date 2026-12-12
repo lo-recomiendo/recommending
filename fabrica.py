@@ -1,0 +1,145 @@
+"""Fábrica de reels de Amazon -> Zernio.
+
+Uso:
+  python fabrica.py cuentas            # muestra los IDs de tus cuentas en Zernio
+  python fabrica.py crear              # solo genera los videos en /salida (para revisarlos)
+  python fabrica.py publicar           # genera + sube + programa en Zernio
+  python fabrica.py publicar --ahora   # publica de inmediato en vez de programar
+  python fabrica.py auto               # TODO automático: busca tendencias + crea + programa
+  python fabrica.py buscar             # solo busca productos y los agrega a productos.csv
+"""
+import argparse
+import csv
+import json
+import os
+import re
+from datetime import datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from dotenv import load_dotenv
+
+AQUI = Path(__file__).parent
+load_dotenv(AQUI / ".env")
+
+import guion  # noqa: E402
+import tendencias  # noqa: E402
+import video  # noqa: E402
+import zernio  # noqa: E402
+
+REGISTRO = AQUI / "salida" / "registro.csv"
+
+
+def productos():
+    with open(AQUI / "productos.csv", encoding="utf-8-sig") as f:
+        return [r for r in csv.DictReader(f) if r.get("asin")]
+
+
+def ya_hechos():
+    if not REGISTRO.exists():
+        return set()
+    with open(REGISTRO, encoding="utf-8") as f:
+        return {r["asin"] for r in csv.DictReader(f) if r["estado"] == "programado"}
+
+
+def anotar(fila):
+    nuevo = not REGISTRO.exists()
+    with open(REGISTRO, "a", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=["fecha", "asin", "nombre", "video", "estado", "cuando", "detalle"])
+        if nuevo:
+            w.writeheader()
+        w.writerow(fila)
+
+
+def horarios(n):
+    """Reparte n publicaciones en las HORAS_PUBLICACION de los próximos días."""
+    tz = ZoneInfo(os.getenv("ZONA_HORARIA", "America/New_York"))
+    horas = [h.strip() for h in os.getenv("HORAS_PUBLICACION", "09:00,13:00,19:00").split(",")]
+    ahora, dia, out = datetime.now(tz), datetime.now(tz).date(), []
+    while len(out) < n:
+        for h in horas:
+            hh, mm = map(int, h.split(":"))
+            t = datetime(dia.year, dia.month, dia.day, hh, mm, tzinfo=tz)
+            if t > ahora + timedelta(minutes=20) and len(out) < n:
+                out.append(t.isoformat())
+        dia += timedelta(days=1)
+    return out
+
+
+def fabricar(p, idioma, voz_id):
+    imgs = [AQUI / x.strip() for x in p["imagenes"].split(";") if x.strip()]
+    faltan = [str(i) for i in imgs if not i.exists()]
+    if not imgs or faltan:
+        raise FileNotFoundError(f"faltan imágenes: {faltan or 'ninguna en el CSV'}")
+    g = guion.crear_guion(p, idioma)
+    nombre = re.sub(r"[^A-Za-z0-9_-]+", "_", f"{p['asin']}_{p['nombre']}")[:60]
+    salida = AQUI / "salida" / f"{nombre}.mp4"
+    aviso = "#ad · Link de afiliado" if idioma == "es" else "#ad · Affiliate link"
+    video.crear_reel(g["segmentos"], imgs, salida, voz_id, aviso, os.getenv("MUSICA") or None)
+    (salida.with_suffix(".txt")).write_text(g["caption_final"], encoding="utf-8")
+    return salida, g
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("accion", choices=["cuentas", "buscar", "crear", "publicar", "auto"])
+    ap.add_argument("--ahora", action="store_true", help="publicar ya, sin programar")
+    ap.add_argument("--max", type=int, default=int(os.getenv("REELS_POR_DIA", "3")), help="máximo de reels por corrida")
+    a = ap.parse_args()
+
+    if a.accion == "cuentas":
+        for c in zernio.cuentas():
+            print(f"{c.get('platform', '?'):10} {c.get('_id')}  {c.get('username') or c.get('name', '')}"
+                  f"  profileId={c.get('profileId')}")
+        return
+
+    ids = [os.getenv(f"ZERNIO_{x}_ID") for x in ("INSTAGRAM", "TIKTOK", "YOUTUBE", "FACEBOOK")]
+    if a.accion in ("publicar", "auto") and not any(ids):
+        print("⚠ Aún no hay IDs de cuentas. Copia estos IDs a los Secrets y vuelve a correr:\n")
+        for c in zernio.cuentas():
+            print(f"  ZERNIO_{str(c.get('platform', '?')).upper()}_ID = {c.get('_id')}"
+                  f"   ({c.get('username') or c.get('name', '')})   ZERNIO_PROFILE_ID = {c.get('profileId')}")
+        return
+
+    if a.accion in ("buscar", "auto"):
+        vistos = {p["asin"] for p in productos()}
+        pendientes_ya = [p for p in productos() if p["asin"] not in ya_hechos()]
+        falta = a.max if a.accion == "buscar" else max(0, a.max - len(pendientes_ya))
+        if falta:
+            tendencias.buscar(falta, vistos)
+        if a.accion == "buscar":
+            return
+        a.accion = "publicar"
+
+    idioma = os.getenv("IDIOMA", "en")
+    voz_id = os.getenv("VOZ", "en-US-AriaNeural")
+    (AQUI / "salida").mkdir(exist_ok=True)
+    pendientes = [p for p in productos() if p["asin"] not in ya_hechos()][: a.max]
+    if not pendientes:
+        print("Nada nuevo en productos.csv")
+        return
+    cuandos = [None] * len(pendientes) if a.ahora else horarios(len(pendientes))
+
+    for p, cuando in zip(pendientes, cuandos):
+        print(f"▶ {p['asin']} · {p['nombre']}")
+        base = {"fecha": datetime.now().isoformat(timespec="seconds"), "asin": p["asin"],
+                "nombre": p["nombre"], "cuando": cuando or "ahora"}
+        try:
+            ruta, g = fabricar(p, idioma, voz_id)
+            print(f"  ✓ video: {ruta.name}")
+            if a.accion == "crear":
+                anotar({**base, "video": ruta.name, "estado": "creado", "detalle": ""})
+                continue
+            url = zernio.subir_video(ruta)
+            tags = [t.lstrip("#") for t in g["hashtags_final"].split()]
+            res = zernio.publicar(url, g["caption_final"], g["caption_con_link"], p["nombre"], cuando, tags)
+            post_id = (res.get("post") or res).get("_id", "")
+            print(f"  ✓ Zernio: {'publicado' if not cuando else 'programado ' + cuando} ({post_id})")
+            anotar({**base, "video": ruta.name, "estado": "programado", "detalle": post_id})
+        except Exception as e:  # noqa: BLE001
+            print(f"  ✗ {e}")
+            anotar({**base, "video": "", "estado": "error", "detalle": str(e)[:300]})
+
+
+if __name__ == "__main__":
+    main()

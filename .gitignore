@@ -1,0 +1,5 @@
+.env
+__pycache__/
+assets/productos/*.jpg
+salida/*.mp4
+salida/*.txt

@@ -1,0 +1,184 @@
+"""Busca solo los productos en tendencia de Amazon USA y los agrega a productos.csv.
+
+Fuentes (FUENTE en .env):
+  rainforest -> Movers & Shakers / Best Sellers reales de Amazon (Rainforest API, de pago, 100 llamadas gratis)
+  creators   -> Amazon Creators API (gratis, pero Amazon exige 10 ventas en los últimos 30 días)
+  auto       -> usa creators si tienes credenciales; si no, rainforest
+  csv        -> no busca nada, tú llenas productos.csv
+"""
+import csv
+import os
+import time
+from pathlib import Path
+
+import requests
+
+AQUI = Path(__file__).parent
+IMGS = AQUI / "assets" / "productos"
+CSV = AQUI / "productos.csv"
+CAMPOS = ["asin", "nombre", "beneficios", "imagenes", "hashtags"]
+
+PAGINAS_DEF = ",".join(f"https://www.amazon.com/gp/movers-and-shakers/{c}" for c in [
+    "kitchen", "home-garden", "electronics", "beauty", "pet-supplies", "sporting-goods",
+    "automotive", "toys-and-games"])
+PALABRAS_DEF = ("kitchen gadgets,home organization,phone accessories,car accessories,"
+                "beauty tools,fitness gear,pet gadgets,cleaning gadgets,travel essentials,desk setup")
+HASHTAGS_BASE = "#amazonfinds #amazonmusthaves #founditonamazon #tiktokmademebuyit"
+
+
+def _g(d, *ruta, defecto=None):
+    """Lee claves anidadas sin romperse (acepta camelCase o PascalCase)."""
+    for k in ruta:
+        if isinstance(d, list):
+            d = d[k] if len(d) > k else None
+        elif isinstance(d, dict):
+            d = d.get(k, d.get(k[:1].upper() + k[1:]) if isinstance(k, str) else None)
+        if d is None:
+            return defecto
+    return d
+
+
+def _bajar(url, destino):
+    r = requests.get(url, timeout=30)
+    r.raise_for_status()
+    destino.write_bytes(r.content)
+    return destino
+
+
+def _corto(texto, palabras=12):
+    t = texto.split(":")[-1] if len(texto.split(":")[0]) < 40 else texto  # quita "TÍTULO EN MAYÚSCULAS:"
+    w = t.replace("|", " ").split()
+    return " ".join(w[:palabras]).rstrip(",.;") if w else ""
+
+
+def _nombre(titulo):
+    """'Brand Mini Projector 4K, WiFi Bluetooth, 300 ANSI...' -> 'Brand Mini Projector 4K'"""
+    import re
+    t = re.split(r"\s[-|–(]\s?|,|\(", titulo)[0]
+    w = t.split()[:7]
+    while w and w[-1].lower() in {"for", "with", "and", "to", "of", "the", "a", "in", "&"}:
+        w.pop()
+    return " ".join(w)
+
+
+# ---------------- Rainforest ----------------
+def _rf(params):
+    p = {"api_key": os.environ["RAINFOREST_API_KEY"], "amazon_domain": "amazon.com", **params}
+    r = requests.get("https://api.rainforestapi.com/request", params=p, timeout=90)
+    r.raise_for_status()
+    return r.json()
+
+
+def _rainforest(n, excluir):
+    paginas = [u.strip() for u in os.getenv("PAGINAS_TENDENCIA", PAGINAS_DEF).split(",") if u.strip()]
+    candidatos = []
+    for url in paginas:
+        try:
+            lista = _rf({"type": "bestsellers", "url": url}).get("bestsellers", [])
+        except Exception as e:  # noqa: BLE001
+            print(f"  ! {url}: {e}")
+            continue
+        candidatos.append([x for x in lista if x.get("asin") and x["asin"] not in excluir])
+    # alterna categorías para que no salgan 3 productos de cocina seguidos
+    orden, i = [], 0
+    while any(candidatos) and len(orden) < n * 8:
+        c = candidatos[i % len(candidatos)]
+        if c:
+            orden.append(c.pop(0))
+        i += 1
+
+    out = []
+    for item in orden:
+        if len(out) >= n:
+            break
+        try:
+            prod = _rf({"type": "product", "asin": item["asin"]}).get("product", {})
+        except Exception as e:  # noqa: BLE001
+            print(f"  ! {item['asin']}: {e}")
+            continue
+        if (prod.get("rating") or 0) < float(os.getenv("MIN_ESTRELLAS", "4.2")) or \
+           (prod.get("ratings_total") or 0) < int(os.getenv("MIN_RESENAS", "200")):
+            continue  # evita productos malos: más devoluciones = menos comisión
+        urls = [x.get("link") for x in prod.get("images", []) if x.get("link")] or \
+               [_g(prod, "main_image", "link") or item.get("image")]
+        out.append({"asin": item["asin"], "titulo": prod.get("title") or item.get("title", ""),
+                    "puntos": prod.get("feature_bullets") or [], "imagenes": [u for u in urls if u][:4]})
+    return out
+
+
+# ---------------- Amazon Creators API ----------------
+def _token():
+    r = requests.post("https://api.amazon.com/auth/o2/token", timeout=30, json={
+        "grant_type": "client_credentials", "client_id": os.environ["AMAZON_CREDENTIAL_ID"],
+        "client_secret": os.environ["AMAZON_CREDENTIAL_SECRET"], "scope": "creatorsapi::default"})
+    r.raise_for_status()
+    return r.json()["access_token"]
+
+
+def _creators(n, excluir):
+    tok = _token()
+    h = {"Authorization": f"Bearer {tok}", "Content-Type": "application/json", "x-marketplace": "www.amazon.com"}
+    todos = {}
+    for kw in [k.strip() for k in os.getenv("PALABRAS_TENDENCIA", PALABRAS_DEF).split(",") if k.strip()]:
+        body = {"partnerTag": os.environ["AMAZON_TAG"], "marketplace": "www.amazon.com", "keywords": kw,
+                "itemCount": 10, "minReviewsRating": 4, "deliveryFlags": ["Prime"],
+                "resources": ["itemInfo.title", "itemInfo.features", "images.primary.large",
+                              "images.variants.large", "browseNodeInfo.websiteSalesRank"]}
+        try:
+            r = requests.post("https://creatorsapi.amazon/catalog/v1/searchItems", headers=h, json=body, timeout=60)
+            r.raise_for_status()
+        except Exception as e:  # noqa: BLE001
+            print(f"  ! '{kw}': {e}")
+            continue
+        for it in _g(r.json(), "searchResult", "items", defecto=[]):
+            asin = it.get("asin") or it.get("ASIN")
+            if not asin or asin in excluir:
+                continue
+            rango = _g(it, "browseNodeInfo", "websiteSalesRank", "salesRank", defecto=10**9)
+            imgs = [_g(it, "images", "primary", "large", "url")] + \
+                   [_g(v, "large", "url") for v in _g(it, "images", "variants", defecto=[])]
+            todos[asin] = {"asin": asin, "rango": rango,
+                           "titulo": _g(it, "itemInfo", "title", "displayValue", defecto=""),
+                           "puntos": _g(it, "itemInfo", "features", "displayValues", defecto=[]),
+                           "imagenes": [u for u in imgs if u][:4]}
+        time.sleep(1.1)  # respeta el límite de 1 llamada/seg
+    # el que más vende (rango más bajo) primero
+    return sorted(todos.values(), key=lambda x: x["rango"])[:n]
+
+
+# ---------------- agregar al CSV ----------------
+def buscar(n, excluir):
+    fuente = os.getenv("FUENTE", "auto")
+    if fuente == "csv":
+        return 0
+    if fuente == "auto":
+        fuente = "creators" if os.getenv("AMAZON_CREDENTIAL_ID") else "rainforest"
+    if fuente == "rainforest" and not os.getenv("RAINFOREST_API_KEY"):
+        raise SystemExit("Falta RAINFOREST_API_KEY (o AMAZON_CREDENTIAL_ID) en .env")
+    print(f"🔎 Buscando {n} productos en tendencia ({fuente})...")
+    items = _creators(n, excluir) if fuente == "creators" else _rainforest(n, excluir)
+
+    IMGS.mkdir(parents=True, exist_ok=True)
+    nuevas = []
+    for it in items:
+        rutas = []
+        for i, u in enumerate(it["imagenes"]):
+            try:
+                rutas.append(_bajar(u, IMGS / f"{it['asin']}_{i}.jpg").relative_to(AQUI).as_posix())
+            except Exception:  # noqa: BLE001
+                pass
+        if not rutas:
+            continue
+        puntos = [_corto(p) for p in it["puntos"] if _corto(p)][:3] or [_corto(it["titulo"])]
+        nombre = _nombre(it["titulo"])
+        nuevas.append({"asin": it["asin"], "nombre": nombre, "beneficios": "|".join(puntos),
+                       "imagenes": ";".join(rutas), "hashtags": HASHTAGS_BASE})
+        print(f"  + {it['asin']} · {nombre}")
+
+    existe = CSV.exists() and CSV.stat().st_size > 0
+    with open(CSV, "a", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=CAMPOS)
+        if not existe:
+            w.writeheader()
+        w.writerows(nuevas)
+    return len(nuevas)
