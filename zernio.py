@@ -30,6 +30,12 @@ def subir_video(ruta: Path) -> str:
     return p["publicUrl"]
 
 
+def titulo_youtube(nombre: str) -> str:
+    """Título del Short (YouTube lo exige, máx. 100 caracteres)."""
+    t = f"{nombre} #shorts #amazonfinds"
+    return t if len(t) <= 100 else nombre[:100]
+
+
 def plataformas(caption_con_link: str, titulo: str):
     out = []
     if os.getenv("ZERNIO_INSTAGRAM_ID"):
@@ -40,7 +46,9 @@ def plataformas(caption_con_link: str, titulo: str):
         out.append({"platform": "tiktok", "accountId": os.environ["ZERNIO_TIKTOK_ID"]})
     if os.getenv("ZERNIO_YOUTUBE_ID"):
         out.append({"platform": "youtube", "accountId": os.environ["ZERNIO_YOUTUBE_ID"],
-                    "customContent": caption_con_link})
+                    "customContent": caption_con_link,
+                    "platformSpecificData": {"title": titulo_youtube(titulo), "visibility": "public",
+                                             "madeForKids": False}})
     if os.getenv("ZERNIO_FACEBOOK_ID"):
         out.append({"platform": "facebook", "accountId": os.environ["ZERNIO_FACEBOOK_ID"],
                     "customContent": caption_con_link})
