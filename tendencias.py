@@ -19,11 +19,12 @@ CSV = AQUI / "productos.csv"
 CAMPOS = ["asin", "nombre", "beneficios", "imagenes", "hashtags", "imagen_url"]
 
 PAGINAS_DEF = ",".join(f"https://www.amazon.com/gp/movers-and-shakers/{c}" for c in [
-    "kitchen", "home-garden", "electronics", "beauty", "pet-supplies", "sporting-goods",
-    "automotive", "toys-and-games"])
-PALABRAS_DEF = ("kitchen gadgets,home organization,phone accessories,car accessories,"
-                "beauty tools,fitness gear,pet gadgets,cleaning gadgets,travel essentials,desk setup")
-HASHTAGS_BASE = "#amazonfinds #amazonmusthaves #founditonamazon #tiktokmademebuyit"
+    "home-garden/3610841",  # Home Storage & Organization
+    "home-garden", "kitchen", "hi",  # Hogar, Cocina, Herramientas y mejoras del hogar
+    "appliances", "office-products"])
+PALABRAS_DEF = ("drawer organizer,closet organization,cabinet organizer,kitchen storage,pantry organization,"
+                "under sink organizer,garage storage,tool storage,shelf organizer,cabinet hardware")
+HASHTAGS_BASE = "#amazonhome #homeorganization #organizationhacks #amazonfinds"
 
 
 def _g(d, *ruta, defecto=None):
@@ -80,7 +81,8 @@ def _lista_tendencia(url):
             return lista
     except Exception as e:  # noqa: BLE001
         print(f"  ! {url}: {e}")
-    cat = url.rstrip("/").rsplit("/", 1)[-1]
+    partes = url.split("/movers-and-shakers/")[-1].strip("/").split("/")
+    cat = partes[0]
     print(f"  ↪ plan B: Best Sellers de {cat}")
     return _rf({"type": "bestsellers", "category_id": f"bestsellers_{cat}"}).get("bestsellers", [])
 

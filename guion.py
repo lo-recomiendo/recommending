@@ -12,16 +12,18 @@ DISCLOSURE = {
 
 HOOKS = {
     "es": [
-        "Esto se está agotando en Amazon y ya sé por qué.",
-        "No compres otro {nombre} sin ver esto.",
-        "El producto más viral de Amazon esta semana.",
-        "Ojalá hubiera encontrado esto antes.",
+        "¿Tus gavetas se ven así? Arréglalo en 2 minutos.",
+        "Fabrico gabinetes, y esto es lo que yo usaría.",
+        "Deja de perder espacio en tus gabinetes.",
+        "¿Poco espacio? Esta es la solución.",
+        "El truco de organización que nadie te cuenta.",
     ],
     "en": [
-        "This keeps selling out on Amazon and I get why.",
-        "Don't buy another {nombre} before seeing this.",
-        "The most viral Amazon find this week.",
-        "I wish I had found this sooner.",
+        "Your drawers look like this? Fix it in 2 minutes.",
+        "I build cabinets for a living. Here's what I'd use.",
+        "Stop wasting cabinet space. Do this instead.",
+        "Small space? This is the fix.",
+        "The organizing trick nobody tells you about.",
     ],
 }
 
@@ -44,7 +46,9 @@ def _claude(p, idioma):
         f"Escribe el guion de un reel vertical de 20-30 segundos en {lengua} para promocionar "
         f"este producto de Amazon como afiliado.\nProducto: {p['nombre']}\n"
         f"Beneficios reales (de la ficha de Amazon): {p['beneficios']}\n"
-        "Reglas: no inventes datos ni precios, no prometas resultados, frases cortas habladas. "
+        "Contexto: el creador fabrica gabinetes y closets; el canal es de organización del hogar. "
+        "Estructura problema -> solución: el hook nombra un problema real de espacio u orden. "
+        "Reglas: no inventes datos ni precios, no digas que lo has usado, no prometas resultados, frases cortas habladas. "
         "Responde SOLO JSON: {\"hook\": str (máx 12 palabras, que detenga el scroll), "
         "\"puntos\": [3 str de máx 12 palabras], \"cta\": str (invita al link en el perfil), "
         "\"caption\": str (2-4 líneas con emojis, sin hashtags), "
