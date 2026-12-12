@@ -85,3 +85,24 @@ def publicar(url_video, caption, caption_con_link, titulo, cuando_iso=None, tags
     if r.status_code >= 400:
         raise RuntimeError(f"Zernio {r.status_code}: {r.text[:500]}")
     return r.json()
+
+
+def publicar_historia(url_video, cuando_iso=None):
+    """Historia de Instagram con el mismo video del reel."""
+    body = {
+        "content": "",
+        "mediaItems": [{"type": "video", "url": url_video}],
+        "platforms": [{"platform": "instagram", "accountId": os.environ["ZERNIO_INSTAGRAM_ID"],
+                       "platformSpecificData": {"contentType": "story"}}],
+        "timezone": os.getenv("ZONA_HORARIA", "America/New_York"),
+    }
+    if os.getenv("ZERNIO_PROFILE_ID"):
+        body["profileId"] = os.environ["ZERNIO_PROFILE_ID"]
+    if cuando_iso:
+        body["scheduledFor"] = cuando_iso
+    else:
+        body["publishNow"] = True
+    r = requests.post(f"{BASE}/posts", headers=_h(), json=body, timeout=60)
+    if r.status_code >= 400:
+        raise RuntimeError(f"Zernio historia {r.status_code}: {r.text[:300]}")
+    return r.json()

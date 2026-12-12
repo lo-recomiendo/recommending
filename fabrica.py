@@ -173,6 +173,15 @@ def main():
             print(f"  ✓ Zernio: {'publicado' if not cuando else 'programado ' + cuando} ({post_id})")
             anotar({**base, "video": ruta.name, "estado": "programado", "detalle": post_id})
             agregar_a_pagina(p, g)
+            if os.getenv("ZERNIO_INSTAGRAM_ID") and os.getenv("HISTORIAS", "1") == "1":
+                try:  # la historia sale 5 min después del reel; si falla, el reel sigue igual
+                    texto = "LINK EN MI PERFIL ↑" if idioma == "es" else "LINK IN BIO ↑"
+                    hist = video.crear_historia(ruta, ruta.with_name(ruta.stem + "_historia.mp4"), texto)
+                    cuando_h = (datetime.fromisoformat(cuando) + timedelta(minutes=5)).isoformat() if cuando else None
+                    zernio.publicar_historia(zernio.subir_video(hist), cuando_h)
+                    print(f"  ✓ historia: {cuando_h or 'ahora'}", flush=True)
+                except Exception as e:  # noqa: BLE001
+                    print(f"  ! historia falló: {e}", flush=True)
         except Exception as e:  # noqa: BLE001
             print(f"  ✗ {e}")
             anotar({**base, "video": "", "estado": "error", "detalle": str(e)[:300]})

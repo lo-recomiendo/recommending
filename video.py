@@ -122,3 +122,22 @@ def crear_reel(segmentos, imagenes, salida, voz_id, aviso="#ad · Link de afilia
         _ff("-i", str(unido), "-c", "copy", "-movflags", "+faststart", str(salida))
     shutil.rmtree(tmp, ignore_errors=True)
     return salida
+
+
+# ---------- historia de Instagram ----------
+def crear_historia(reel, salida, texto="LINK IN BIO ↑"):
+    """Copia del reel con un letrero grande que manda a la bio (las historias por API no llevan link)."""
+    tmp = salida.with_suffix(".png")
+    capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(capa)
+    f = _fuente(64)
+    w = d.textlength(texto, font=f)
+    x0, y0 = (W - w) / 2 - 40, int(H * 0.585)
+    d.rounded_rectangle((x0, y0, x0 + w + 80, y0 + 110), 55, fill="#FFE14D")
+    d.text((W / 2, y0 + 55), texto, font=f, fill="#0E2433", anchor="mm")
+    capa.save(tmp)
+    _ff("-i", str(reel), "-i", str(tmp), "-filter_complex", "[0][1]overlay=0:0,format=yuv420p",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-c:a", "copy",
+        "-movflags", "+faststart", str(salida))
+    tmp.unlink(missing_ok=True)
+    return salida
