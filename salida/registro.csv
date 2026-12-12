@@ -1,4 +1,7 @@
-fecha,asin,nombre,video,estado,cuando,detalle
-2026-12-12T20:44:00,B0CRMWHW47,STANLEY Quencher H2.0 Flow State Tumbler,B0CRMWHW47_STANLEY_Quencher_H2_0_Flow_State_Tumbler.mp4,programado,2026-12-12T19:00:00-05:00,6b1db2225145244e7ccd9ea9
-2026-12-12T20:44:19,B08KT2Z93D,eos Shea Better Body Lotion- Vanilla Cashmere,B08KT2Z93D_eos_Shea_Better_Body_Lotion-_Vanilla_Cashmere.mp4,programado,2026-12-13T09:00:00-05:00,6b1db2346cd01aba36d16202
-2026-12-12T20:44:38,B0BZYCJK89,Owala FreeSip Stainless Steel Water Bottle 24,B0BZYCJK89_Owala_FreeSip_Stainless_Steel_Water_Bottle_24.mp4,programado,2026-12-13T13:00:00-05:00,6b1db258111ce62dc6c68ccd
+fecha,asin,idioma,nombre,video,estado,cuando,detalle
+2026-12-12T20:44:00,B0CRMWHW47,en,STANLEY Quencher H2.0 Flow State Tumbler,B0CRMWHW47_STANLEY_Quencher_H2_0_Flow_State_Tumbler.mp4,programado,2026-12-12T19:00:00-05:00,6b1db2225145244e7ccd9ea9
+2026-12-12T20:44:19,B08KT2Z93D,en,eos Shea Better Body Lotion- Vanilla Cashmere,B08KT2Z93D_eos_Shea_Better_Body_Lotion-_Vanilla_Cashmere.mp4,programado,2026-12-13T09:00:00-05:00,6b1db2346cd01aba36d16202
+2026-12-12T20:44:38,B0BZYCJK89,en,Owala FreeSip Stainless Steel Water Bottle 24,B0BZYCJK89_Owala_FreeSip_Stainless_Steel_Water_Bottle_24.mp4,programado,2026-12-13T13:00:00-05:00,6b1db258111ce62dc6c68ccd
+2026-12-12T21:20:18,B0CQVWW5QK,en,HydroJug Traveler 40oz,B0CQVWW5QK_HydroJug_Traveler_40oz.mp4,programado,2026-12-13T19:00:00-05:00,6b1dbaa1c057283a4c8718af
+2026-12-12T21:20:34,B0882ZJ48W,en,GE XWFE™ Refrigerator Water Filter,B0882ZJ48W_GE_XWFE_Refrigerator_Water_Filter.mp4,programado,2026-12-14T09:00:00-05:00,6b1dbab2533548f6469a3c57
+2026-12-12T21:20:51,B0DF472VMZ,es,Owala SmoothSip Slider Insulated Stainless Steel Coffee,B0DF472VMZ_Owala_SmoothSip_Slider_Insulated_Stainless_Steel_.mp4,programado,2026-12-14T13:00:00-05:00,6b1dbac2c057283a4c87192a

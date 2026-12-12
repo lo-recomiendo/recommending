@@ -1,5 +1,41 @@
 [
  {
+  "asin": "B0DF472VMZ",
+  "nombre": "Owala SmoothSip Slider Insulated Stainless Steel Coffee",
+  "beneficios": [
+   "12-ounce insulated stainless-steel tumbler with a completely leak-proof lid",
+   "SmoothSip Slider spout offers an ultra-comfortable sip every time",
+   "Slide-top spout design prevents splashes or spills"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/61XPldMRh7L._AC_SL1500_.jpg",
+  "link": "https://www.amazon.com/dp/B0DF472VMZ?tag=recommending03-20",
+  "fecha": "2026-12-12"
+ },
+ {
+  "asin": "B0882ZJ48W",
+  "nombre": "GE XWFE™ Refrigerator Water Filter",
+  "beneficios": [
+   "Certified to reduce 70+ impurities including lead, chlorine, PFOA/PFOS, microplastics, and select",
+   "Compatible with select GE Appliances French door, side-by-side, and built-in refrigerators. Designed",
+   "A genuine GE water filter is certified to NSF/ANSI drinking water treatment"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/81Bxj-txlKL._AC_SL1500_.jpg",
+  "link": "https://www.amazon.com/dp/B0882ZJ48W?tag=recommending03-20",
+  "fecha": "2026-12-12"
+ },
+ {
+  "asin": "B0CQVWW5QK",
+  "nombre": "HydroJug Traveler 40oz",
+  "beneficios": [
+   "The best travel tumbler out there! Designed for easy use, our HydroJug",
+   "Engineered with a non-slip rubber base and made from top-quality materials, this",
+   "More than just a water bottle, the HydroJug Traveler complements an active"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/41bpUKdSkoL._AC_SL1500_.jpg",
+  "link": "https://www.amazon.com/dp/B0CQVWW5QK?tag=recommending03-20",
+  "fecha": "2026-12-12"
+ },
+ {
   "asin": "B0BZYCJK89",
   "nombre": "Owala FreeSip Stainless Steel Water Bottle 24",
   "beneficios": [
