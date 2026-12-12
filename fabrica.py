@@ -178,7 +178,15 @@ def main():
                     texto = "LINK EN MI PERFIL ↑" if idioma == "es" else "LINK IN BIO ↑"
                     hist = video.crear_historia(ruta, ruta.with_name(ruta.stem + "_historia.mp4"), texto)
                     cuando_h = (datetime.fromisoformat(cuando) + timedelta(minutes=5)).isoformat() if cuando else None
-                    zernio.publicar_historia(zernio.subir_video(hist), cuando_h)
+                    rh = zernio.publicar_historia(zernio.subir_video(hist), cuando_h)
+                    hp = AQUI / "salida" / "historias.csv"
+                    nuevo_h = not hp.exists()
+                    with open(hp, "a", newline="", encoding="utf-8") as fh:
+                        wh = csv.DictWriter(fh, fieldnames=["post_id", "historia_id", "cuando"])
+                        if nuevo_h:
+                            wh.writeheader()
+                        wh.writerow({"post_id": post_id, "historia_id": (rh.get("post") or rh).get("_id", ""),
+                                     "cuando": cuando_h or "ahora"})
                     print(f"  ✓ historia: {cuando_h or 'ahora'}", flush=True)
                 except Exception as e:  # noqa: BLE001
                     print(f"  ! historia falló: {e}", flush=True)
