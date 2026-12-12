@@ -18,7 +18,7 @@ jobs:
       ZERNIO_YOUTUBE_ID: ${{ secrets.ZERNIO_YOUTUBE_ID }}
       ZERNIO_FACEBOOK_ID: ${{ secrets.ZERNIO_FACEBOOK_ID }}
       AMAZON_TAG: ${{ secrets.AMAZON_TAG }}
-      LINK_BIO: ${{ secrets.LINK_BIO || 'https://nelson-reels.github.io/fabrica-reels/' }}
+      LINK_BIO: ${{ secrets.LINK_BIO || 'https://lo-recomiendo.github.io/recommending/' }}
       RAINFOREST_API_KEY: ${{ secrets.RAINFOREST_API_KEY }}
       AMAZON_CREDENTIAL_ID: ${{ secrets.AMAZON_CREDENTIAL_ID }}
       AMAZON_CREDENTIAL_SECRET: ${{ secrets.AMAZON_CREDENTIAL_SECRET }}
