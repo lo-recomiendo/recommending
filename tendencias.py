@@ -27,6 +27,17 @@ PALABRAS_DEF = ("drawer organizer,closet organization,cabinet organizer,kitchen 
 HASHTAGS_BASE = "#amazonhome #homeorganization #organizationhacks #amazonfinds"
 
 
+NICHO_DEF = ("organiz,organis,storage,drawer,closet,cabinet,shelf,shelv,rack,bin,basket,divider,hanger,"
+             "holder,caddy,container,pantry,stackable,under sink,lazy susan,hook,label,tray,turntable")
+
+
+def _es_del_nicho(titulo):
+    import re
+    t = titulo.lower()
+    return any(p.strip() and re.search(r"\b" + re.escape(p.strip()), t)
+               for p in os.getenv("PALABRAS_NICHO", NICHO_DEF).split(","))
+
+
 def _g(d, *ruta, defecto=None):
     """Lee claves anidadas sin romperse (acepta camelCase o PascalCase)."""
     for k in ruta:
@@ -96,7 +107,12 @@ def _rainforest(n, excluir):
         except Exception as e:  # noqa: BLE001
             print(f"  ! {url}: {e}")
             continue
-        candidatos.append([x for x in lista if x.get("asin") and x["asin"] not in excluir])
+        validos = [x for x in lista if x.get("asin") and x["asin"] not in excluir]
+        # primero los que son de organización (por el título), luego el resto
+        validos.sort(key=lambda x: not _es_del_nicho(x.get("title", "")))
+        if os.getenv("SOLO_NICHO", "1") == "1":
+            validos = [x for x in validos if _es_del_nicho(x.get("title", ""))]
+        candidatos.append(validos)
     # alterna categorías para que no salgan 3 productos de cocina seguidos
     orden, i = [], 0
     while any(candidatos) and len(orden) < n * 8:
