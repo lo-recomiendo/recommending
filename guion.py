@@ -13,14 +13,14 @@ DISCLOSURE = {
 HOOKS = {
     "es": [
         "¿Tus gavetas se ven así? Arréglalo en 2 minutos.",
-        "Este organizador de Amazon cambia todo.",
+        "Este hallazgo de Amazon cambia todo.",
         "Deja de perder espacio en tus gabinetes.",
         "¿Poco espacio? Esta es la solución.",
         "El truco de organización que nadie te cuenta.",
     ],
     "en": [
         "Your drawers look like this? Fix it in 2 minutes.",
-        "This Amazon organizer changes everything.",
+        "This Amazon find changes everything.",
         "Stop wasting cabinet space. Do this instead.",
         "Small space? This is the fix.",
         "The organizing trick nobody tells you about.",
