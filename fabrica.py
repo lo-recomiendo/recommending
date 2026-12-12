@@ -28,6 +28,23 @@ import video  # noqa: E402
 import zernio  # noqa: E402
 
 REGISTRO = AQUI / "salida" / "registro.csv"
+PAGINA = AQUI / "docs" / "productos.json"
+
+
+def agregar_a_pagina(p, g):
+    """Pone el producto arriba de la página de links (docs/productos.json)."""
+    tag = os.getenv("AMAZON_TAG", "")
+    lista = json.loads(PAGINA.read_text(encoding="utf-8")) if PAGINA.exists() else []
+    lista = [x for x in lista if x["asin"] != p["asin"]]
+    lista.insert(0, {
+        "asin": p["asin"], "nombre": p["nombre"],
+        "beneficios": [b for b in p["beneficios"].split("|") if b][:3],
+        "imagen": p.get("imagen_url") or "",
+        "link": f"https://www.amazon.com/dp/{p['asin']}" + (f"?tag={tag}" if tag else ""),
+        "fecha": datetime.now().strftime("%Y-%m-%d"),
+    })
+    PAGINA.parent.mkdir(exist_ok=True)
+    PAGINA.write_text(json.dumps(lista[:300], ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 def productos():
@@ -136,6 +153,7 @@ def main():
             post_id = (res.get("post") or res).get("_id", "")
             print(f"  ✓ Zernio: {'publicado' if not cuando else 'programado ' + cuando} ({post_id})")
             anotar({**base, "video": ruta.name, "estado": "programado", "detalle": post_id})
+            agregar_a_pagina(p, g)
         except Exception as e:  # noqa: BLE001
             print(f"  ✗ {e}")
             anotar({**base, "video": "", "estado": "error", "detalle": str(e)[:300]})

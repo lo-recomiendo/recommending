@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recommending · Amazon finds</title>
+<meta name="description" content="The Amazon finds from my reels, all in one place.">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--a:#00C9A7;--b:#0081CF;--star:#FFE14D;--ink:#0E2433;--card:#fff;--muted:#5B6B78}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Poppins,system-ui,sans-serif;color:var(--ink);min-height:100vh;
+       background:linear-gradient(180deg,var(--a) 0,var(--b) 420px,#EEF6FA 420px)}
+  .wrap{max-width:560px;margin:0 auto;padding:28px 16px 48px}
+  header{text-align:center;color:#fff}
+  header img{width:104px;height:104px;border-radius:50%;border:4px solid #fff;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+  h1{font-size:26px;font-weight:800;margin-top:10px;letter-spacing:-.3px}
+  .handle{opacity:.9;font-size:14px}
+  .tagline{margin:10px auto 0;max-width:340px;font-size:15px;line-height:1.4}
+  .social{display:flex;gap:10px;justify-content:center;margin-top:14px}
+  .social a{color:#fff;text-decoration:none;font-size:13px;font-weight:700;padding:7px 14px;border-radius:99px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35)}
+  .search{margin:22px 0 10px;position:relative}
+  .search input{width:100%;padding:14px 16px 14px 44px;border-radius:14px;border:0;font:500 15px Poppins,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.12);outline:none}
+  .search svg{position:absolute;left:15px;top:50%;transform:translateY(-50%)}
+  .count{font-size:13px;color:#fff;margin:6px 4px 12px;font-weight:500}
+  .card{display:flex;gap:14px;background:var(--card);border-radius:18px;padding:12px;margin-bottom:12px;
+        box-shadow:0 4px 14px rgba(14,36,51,.08);text-decoration:none;color:inherit;transition:transform .15s}
+  .card:active{transform:scale(.98)}
+  .thumb{width:96px;height:96px;flex:none;border-radius:12px;background:#F3F6F8 center/contain no-repeat;position:relative}
+  .new{position:absolute;top:-6px;left:-6px;background:var(--star);color:var(--ink);font-size:10px;font-weight:800;padding:3px 7px;border-radius:99px}
+  .info{flex:1;min-width:0;display:flex;flex-direction:column}
+  .name{font-weight:700;font-size:15px;line-height:1.3}
+  .ben{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .btn{margin-top:auto;align-self:flex-start;background:var(--ink);color:#fff;font-weight:700;font-size:13px;padding:8px 14px;border-radius:99px}
+  .empty{background:#fff;border-radius:18px;padding:28px;text-align:center;color:var(--muted)}
+  footer{font-size:12px;color:var(--muted);text-align:center;margin-top:24px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="logo.png" alt="Recommending logo">
+    <h1>Recommending</h1>
+    <div class="handle">@lo_recomien2</div>
+    <p class="tagline">Every Amazon find from my reels, in one place. Tap any product to see it on Amazon.</p>
+    <div class="social">
+      <a href="https://www.instagram.com/lo_recomien2/" target="_blank" rel="noopener">Instagram</a>
+      <a href="https://www.youtube.com/@lo_recomien2" target="_blank" rel="noopener">YouTube</a>
+    </div>
+  </header>
+
+  <div class="search">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6B78" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input id="q" type="search" placeholder="Search the product from the reel…" autocomplete="off">
+  </div>
+  <div class="count" id="count"></div>
+  <div id="list"></div>
+
+  <footer>As an Amazon Associate I earn from qualifying purchases.<br>Prices and availability may change on Amazon.</footer>
+</div>
+
+<script>
+let productos = [];
+const hoy = new Date().toISOString().slice(0, 10);
+
+function tarjeta(p) {
+  const a = document.createElement("a");
+  a.className = "card"; a.href = p.link; a.target = "_blank"; a.rel = "noopener sponsored";
+  const t = document.createElement("div"); t.className = "thumb";
+  if (p.imagen) t.style.backgroundImage = `url("${encodeURI(p.imagen)}")`;
+  const dias = (new Date(hoy) - new Date(p.fecha)) / 864e5;
+  if (dias <= 2) { const n = document.createElement("span"); n.className = "new"; n.textContent = "NEW"; t.appendChild(n); }
+  const i = document.createElement("div"); i.className = "info";
+  const n = document.createElement("div"); n.className = "name"; n.textContent = p.nombre;
+  const b = document.createElement("div"); b.className = "ben"; b.textContent = (p.beneficios || []).join(" · ");
+  const btn = document.createElement("span"); btn.className = "btn"; btn.textContent = "Shop on Amazon →";
+  i.append(n, b, btn); a.append(t, i);
+  return a;
+}
+
+function pintar() {
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const lista = document.getElementById("list");
+  const vis = productos.filter(p => !q || (p.nombre + " " + (p.beneficios || []).join(" ")).toLowerCase().includes(q));
+  lista.replaceChildren(...vis.map(tarjeta));
+  document.getElementById("count").textContent = productos.length ? `${vis.length} product${vis.length === 1 ? "" : "s"}` : "";
+  if (!vis.length) {
+    const e = document.createElement("div"); e.className = "empty";
+    e.textContent = productos.length ? "No product matches that search." : "New finds coming soon ✨";
+    lista.replaceChildren(e);
+  }
+}
+
+document.getElementById("q").addEventListener("input", pintar);
+fetch("productos.json?v=" + Date.now()).then(r => r.json()).then(d => { productos = d; pintar(); }).catch(pintar);
+</script>
+</body>
+</html>

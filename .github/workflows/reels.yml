@@ -18,7 +18,7 @@ jobs:
       ZERNIO_YOUTUBE_ID: ${{ secrets.ZERNIO_YOUTUBE_ID }}
       ZERNIO_FACEBOOK_ID: ${{ secrets.ZERNIO_FACEBOOK_ID }}
       AMAZON_TAG: ${{ secrets.AMAZON_TAG }}
-      LINK_BIO: ${{ secrets.LINK_BIO }}
+      LINK_BIO: ${{ secrets.LINK_BIO || 'https://nelson-reels.github.io/fabrica-reels/' }}
       RAINFOREST_API_KEY: ${{ secrets.RAINFOREST_API_KEY }}
       AMAZON_CREDENTIAL_ID: ${{ secrets.AMAZON_CREDENTIAL_ID }}
       AMAZON_CREDENTIAL_SECRET: ${{ secrets.AMAZON_CREDENTIAL_SECRET }}
@@ -37,7 +37,7 @@ jobs:
         run: |
           git config user.name "fabrica-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add productos.csv salida/registro.csv || true
+          git add productos.csv salida/registro.csv docs/productos.json || true
           git commit -m "reels $(date +%F)" || echo "sin cambios"
           git push
       - uses: actions/upload-artifact@v4

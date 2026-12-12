@@ -16,7 +16,7 @@ import requests
 AQUI = Path(__file__).parent
 IMGS = AQUI / "assets" / "productos"
 CSV = AQUI / "productos.csv"
-CAMPOS = ["asin", "nombre", "beneficios", "imagenes", "hashtags"]
+CAMPOS = ["asin", "nombre", "beneficios", "imagenes", "hashtags", "imagen_url"]
 
 PAGINAS_DEF = ",".join(f"https://www.amazon.com/gp/movers-and-shakers/{c}" for c in [
     "kitchen", "home-garden", "electronics", "beauty", "pet-supplies", "sporting-goods",
@@ -172,9 +172,17 @@ def buscar(n, excluir):
         puntos = [_corto(p) for p in it["puntos"] if _corto(p)][:3] or [_corto(it["titulo"])]
         nombre = _nombre(it["titulo"])
         nuevas.append({"asin": it["asin"], "nombre": nombre, "beneficios": "|".join(puntos),
-                       "imagenes": ";".join(rutas), "hashtags": HASHTAGS_BASE})
+                       "imagenes": ";".join(rutas), "hashtags": HASHTAGS_BASE,
+                       "imagen_url": it["imagenes"][0] if it["imagenes"] else ""})
         print(f"  + {it['asin']} · {nombre}")
 
+    if CSV.exists() and CSV.stat().st_size > 0:
+        with open(CSV, encoding="utf-8-sig") as f:
+            viejas = list(csv.DictReader(f))
+        with open(CSV, "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=CAMPOS, extrasaction="ignore")
+            w.writeheader()
+            w.writerows(viejas)
     existe = CSV.exists() and CSV.stat().st_size > 0
     with open(CSV, "a", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=CAMPOS)
