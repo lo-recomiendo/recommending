@@ -63,10 +63,26 @@ def _nombre(titulo):
 
 # ---------------- Rainforest ----------------
 def _rf(params):
-    p = {"api_key": os.environ["RAINFOREST_API_KEY"], "amazon_domain": "amazon.com", **params}
+    p = {"api_key": os.environ["RAINFOREST_API_KEY"], **params}
+    if "url" not in p:  # Rainforest: se usa url O amazon_domain, nunca los dos
+        p["amazon_domain"] = "amazon.com"
     r = requests.get("https://api.rainforestapi.com/request", params=p, timeout=90)
-    r.raise_for_status()
+    if r.status_code >= 400:
+        raise RuntimeError(f"Rainforest {r.status_code}: {r.text[:200]}")
     return r.json()
+
+
+def _lista_tendencia(url):
+    """Movers & Shakers por url; si falla, Best Sellers de la misma categoría."""
+    try:
+        lista = _rf({"type": "bestsellers", "url": url}).get("bestsellers", [])
+        if lista:
+            return lista
+    except Exception as e:  # noqa: BLE001
+        print(f"  ! {url}: {e}")
+    cat = url.rstrip("/").rsplit("/", 1)[-1]
+    print(f"  ↪ plan B: Best Sellers de {cat}")
+    return _rf({"type": "bestsellers", "category_id": f"bestsellers_{cat}"}).get("bestsellers", [])
 
 
 def _rainforest(n, excluir):
@@ -74,7 +90,7 @@ def _rainforest(n, excluir):
     candidatos = []
     for url in paginas:
         try:
-            lista = _rf({"type": "bestsellers", "url": url}).get("bestsellers", [])
+            lista = _lista_tendencia(url)
         except Exception as e:  # noqa: BLE001
             print(f"  ! {url}: {e}")
             continue
