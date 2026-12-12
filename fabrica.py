@@ -24,6 +24,7 @@ load_dotenv(AQUI / ".env")
 
 import guion  # noqa: E402
 import tendencias  # noqa: E402
+import feed  # noqa: E402
 import video  # noqa: E402
 import zernio  # noqa: E402
 
@@ -45,6 +46,7 @@ def agregar_a_pagina(p, g):
     })
     PAGINA.parent.mkdir(exist_ok=True)
     PAGINA.write_text(json.dumps(lista[:300], ensure_ascii=False, indent=1), encoding="utf-8")
+    feed.generar()
 
 
 def productos():

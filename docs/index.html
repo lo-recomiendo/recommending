@@ -28,6 +28,7 @@
   .card{display:flex;gap:14px;background:var(--card);border-radius:18px;padding:12px;margin-bottom:12px;
         box-shadow:0 4px 14px rgba(14,36,51,.08);text-decoration:none;color:inherit;transition:transform .15s}
   .card:active{transform:scale(.98)}
+  .card:target{outline:3px solid var(--star);outline-offset:2px}
   .thumb{width:96px;height:96px;flex:none;border-radius:12px;background:#F3F6F8 center/contain no-repeat;position:relative}
   .new{position:absolute;top:-6px;left:-6px;background:var(--star);color:var(--ink);font-size:10px;font-weight:800;padding:3px 7px;border-radius:99px}
   .info{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -67,7 +68,7 @@ const hoy = new Date().toISOString().slice(0, 10);
 
 function tarjeta(p) {
   const a = document.createElement("a");
-  a.className = "card"; a.href = p.link; a.target = "_blank"; a.rel = "noopener sponsored";
+  a.className = "card"; a.href = p.link; a.id = p.asin; a.target = "_blank"; a.rel = "noopener sponsored";
   const t = document.createElement("div"); t.className = "thumb";
   if (p.imagen) t.style.backgroundImage = `url("${encodeURI(p.imagen)}")`;
   const dias = (new Date(hoy) - new Date(p.fecha)) / 864e5;
@@ -94,7 +95,11 @@ function pintar() {
 }
 
 document.getElementById("q").addEventListener("input", pintar);
-fetch("productos.json?v=" + Date.now()).then(r => r.json()).then(d => { productos = d; pintar(); }).catch(pintar);
+fetch("productos.json?v=" + Date.now()).then(r => r.json()).then(d => {
+  productos = d; pintar();
+  const el = location.hash && document.getElementById(location.hash.slice(1));
+  if (el) el.scrollIntoView({ block: "center" });
+}).catch(pintar);
 </script>
 </body>
 </html>
