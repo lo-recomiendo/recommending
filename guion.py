@@ -26,8 +26,8 @@ HOOKS = {
 }
 
 CTA = {
-    "es": "El link está en mi perfil. Guárdalo para después.",
-    "en": "Link is in my bio. Save this for later.",
+    "es": "El link está en la descripción y en mi perfil.",
+    "en": "Link is in the caption and in my bio.",
 }
 
 
@@ -88,12 +88,12 @@ def crear_guion(p, idioma="en"):
     tag = os.getenv("AMAZON_TAG", "")
     link_directo = f"https://www.amazon.com/dp/{p['asin']}?tag={tag}" if tag else ""
     g["segmentos"] = [g["hook"], *g["puntos"], g["cta"]]
+    # El link del producto va SIEMPRE en el texto de cada publicación
+    linea_link = f"🛒 {'Cómpralo aquí' if idioma == 'es' else 'Get it here'}: {link_directo}\n" if link_directo else ""
+    linea_bio = f"👉 {'Link también en mi perfil' if idioma == 'es' else 'Link also in my bio'}" + \
+        (f" · {link_bio}" if link_bio else "")
     g["caption_final"] = (
-        f"{g['caption']}\n\n👉 {'Link en mi perfil' if idioma == 'es' else 'Link in bio'}"
-        f"{' · ' + link_bio if link_bio else ''}\n\n{DISCLOSURE[idioma]}\n\n{g['hashtags_final']}"
+        f"{g['caption']}\n\n{linea_link}{linea_bio}\n\n{DISCLOSURE[idioma]}\n\n{g['hashtags_final']}"
     ).strip()
-    # YouTube y Facebook sí permiten links clicables en la descripción
-    g["caption_con_link"] = g["caption_final"].replace(
-        f"\n\n{DISCLOSURE[idioma]}", f"\n🛒 {link_directo}\n\n{DISCLOSURE[idioma]}"
-    ) if link_directo else g["caption_final"]
+    g["caption_con_link"] = g["caption_final"]
     return g
