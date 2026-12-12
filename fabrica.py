@@ -59,10 +59,22 @@ def ya_hechos():
         return {r["asin"] for r in csv.DictReader(f) if r["estado"] == "programado"}
 
 
+CAMPOS_REG = ["fecha", "asin", "idioma", "nombre", "video", "estado", "cuando", "detalle"]
+
+
 def anotar(fila):
+    if REGISTRO.exists():
+        with open(REGISTRO, encoding="utf-8") as f:
+            filas = list(csv.DictReader(f))
+            cabecera = filas and list(filas[0].keys())
+        if filas and "idioma" not in cabecera:  # migra el registro viejo
+            with open(REGISTRO, "w", newline="", encoding="utf-8") as f:
+                w = csv.DictWriter(f, fieldnames=CAMPOS_REG, extrasaction="ignore")
+                w.writeheader()
+                w.writerows({**r, "idioma": r.get("idioma") or "en"} for r in filas)
     nuevo = not REGISTRO.exists()
     with open(REGISTRO, "a", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=["fecha", "asin", "nombre", "video", "estado", "cuando", "detalle"])
+        w = csv.DictWriter(f, fieldnames=CAMPOS_REG, extrasaction="ignore")
         if nuevo:
             w.writeheader()
         w.writerow(fila)
@@ -128,8 +140,9 @@ def main():
             return
         a.accion = "publicar"
 
-    idioma = os.getenv("IDIOMA", "en")
-    voz_id = os.getenv("VOZ", "en-US-AriaNeural")
+    # Rotación de idiomas por reel del día, ej. "en,en,es" = 2 en inglés + 1 en español
+    idiomas = [x.strip() for x in os.getenv("IDIOMAS", os.getenv("IDIOMA", "en,en,es")).split(",") if x.strip()]
+    voces = {"en": os.getenv("VOZ_EN", "en-US-AriaNeural"), "es": os.getenv("VOZ_ES", "es-US-PalomaNeural")}
     (AQUI / "salida").mkdir(exist_ok=True)
     pendientes = [p for p in productos() if p["asin"] not in ya_hechos()][: a.max]
     if not pendientes:
@@ -137,9 +150,11 @@ def main():
         return
     cuandos = [None] * len(pendientes) if a.ahora else horarios(len(pendientes))
 
-    for p, cuando in zip(pendientes, cuandos):
-        print(f"▶ {p['asin']} · {p['nombre']}")
-        base = {"fecha": datetime.now().isoformat(timespec="seconds"), "asin": p["asin"],
+    for i, (p, cuando) in enumerate(zip(pendientes, cuandos)):
+        idioma = idiomas[i % len(idiomas)]
+        voz_id = voces.get(idioma, voces["en"])
+        print(f"▶ [{idioma}] {p['asin']} · {p['nombre']}", flush=True)
+        base = {"fecha": datetime.now().isoformat(timespec="seconds"), "asin": p["asin"], "idioma": idioma,
                 "nombre": p["nombre"], "cuando": cuando or "ahora"}
         try:
             ruta, g = fabricar(p, idioma, voz_id)

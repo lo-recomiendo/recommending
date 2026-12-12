@@ -23,8 +23,7 @@ jobs:
       AMAZON_CREDENTIAL_ID: ${{ secrets.AMAZON_CREDENTIAL_ID }}
       AMAZON_CREDENTIAL_SECRET: ${{ secrets.AMAZON_CREDENTIAL_SECRET }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      IDIOMA: ${{ vars.IDIOMA || 'en' }}
-      VOZ: ${{ vars.VOZ || 'en-US-AriaNeural' }}
+      IDIOMAS: ${{ vars.IDIOMAS || 'en,en,es' }}
       REELS_POR_DIA: ${{ vars.REELS_POR_DIA || '3' }}
     steps:
       - uses: actions/checkout@v4

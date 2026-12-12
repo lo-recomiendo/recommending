@@ -6,7 +6,7 @@ import random
 import requests
 
 DISCLOSURE = {
-    "es": "#ad · Como Asociado de Amazon gano con las compras que califican.",
+    "es": "#ad #publicidad · Como Asociado de Amazon gano con las compras que califican.",
     "en": "#ad · As an Amazon Associate I earn from qualifying purchases.",
 }
 
@@ -33,8 +33,24 @@ CTA = {
 }
 
 
+HASHTAGS_IDIOMA = {"es": "#organizacion #ideasparaelhogar #hogar", "en": ""}
+
+
+def _traducir(textos, idioma):
+    """Traduce los beneficios (que vienen de Amazon en inglés) al idioma del reel."""
+    if idioma == "en" or not textos:
+        return textos
+    try:
+        from deep_translator import GoogleTranslator
+        t = GoogleTranslator(source="en", target=idioma)
+        return [t.translate(x) or x for x in textos]
+    except Exception as e:  # noqa: BLE001
+        print(f"  ! traducción falló ({e}); uso el texto original")
+        return textos
+
+
 def _plantilla(p, idioma):
-    puntos = [b.strip() for b in p["beneficios"].split("|") if b.strip()][:3]
+    puntos = _traducir([b.strip() for b in p["beneficios"].split("|") if b.strip()][:3], idioma)
     hook = random.choice(HOOKS[idioma]).format(nombre=p["nombre"].lower())
     caption = f"{p['nombre']} 🔥\n" + "\n".join(f"✅ {x}" for x in puntos)
     return {"hook": hook, "puntos": puntos, "cta": CTA[idioma], "caption": caption}
@@ -86,7 +102,7 @@ def crear_guion(p, idioma="en"):
     if not g:
         g = _plantilla(p, idioma)
 
-    tags = (p.get("hashtags", "") + " " + g.get("hashtags", "")).split()
+    tags = (p.get("hashtags", "") + " " + HASHTAGS_IDIOMA.get(idioma, "") + " " + g.get("hashtags", "")).split()
     g["hashtags_final"] = " ".join(dict.fromkeys(t if t.startswith("#") else "#" + t for t in tags))
     link_bio = os.getenv("LINK_BIO", "")
     tag = os.getenv("AMAZON_TAG", "")
