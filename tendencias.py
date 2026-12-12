@@ -19,9 +19,8 @@ CSV = AQUI / "productos.csv"
 CAMPOS = ["asin", "nombre", "beneficios", "imagenes", "hashtags", "imagen_url"]
 
 PAGINAS_DEF = ",".join(f"https://www.amazon.com/gp/movers-and-shakers/{c}" for c in [
-    "kitchen",               # Cocina (4.5% de comisión) -> prioridad
-    "home-garden/3610841",   # Home Storage & Organization (3%)
-    "home-garden", "hi"])    # Hogar y Herramientas (3%), solo si falta
+    "kitchen",               # Cocina (4.5% de comisión) -> prioridad, 2 de cada 3
+    "home-garden/3610841"])  # Home Storage & Organization (3%)
 PALABRAS_DEF = ("kitchen organizer,pantry organization,spice rack,kitchen drawer organizer,kitchen gadgets,"
                 "fridge organizer,under sink organizer,kitchen storage containers,drawer organizer,closet organization")
 HASHTAGS_BASE = "#kitchenorganization #kitchengadgets #amazonkitchen #amazonfinds"
