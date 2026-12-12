@@ -1,1 +1,38 @@
-[]
+[
+ {
+  "asin": "B0BZYCJK89",
+  "nombre": "Owala FreeSip Stainless Steel Water Bottle 24",
+  "beneficios": [
+   "The Owala FreeSip 24 oz waterbottle spout lets you sip upright through",
+   "The convenient carry loop doubles as a lock to help prevent accidental",
+   "Triple-wall insulated stainless steel keeps drinks cold throughout the day. Not intended"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/81gPgBnMQML._AC_SL1500_.jpg",
+  "link": "https://www.amazon.com/dp/B0BZYCJK89?tag=nelson8a05-20",
+  "fecha": "2026-12-12"
+ },
+ {
+  "asin": "B08KT2Z93D",
+  "nombre": "eos Shea Better Body Lotion- Vanilla Cashmere",
+  "beneficios": [
+   "This scented moisturizing lotion delivers long-lasting hydration to relieve dry skin, leaving",
+   "Powered by our nutrient-rich blend of 7 oils and butters, including wild-harvested",
+   "A lightweight daily body moisturizer that glides on smoothly and absorbs instantly"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/61qmhS2ExFL._SL1500_.jpg",
+  "link": "https://www.amazon.com/dp/B08KT2Z93D?tag=nelson8a05-20",
+  "fecha": "2026-12-12"
+ },
+ {
+  "asin": "B0CRMWHW47",
+  "nombre": "STANLEY Quencher H2.0 Flow State Tumbler",
+  "beneficios": [
+   "Whichever way your day flows, the H2.0 FlowState tumbler keeps you refreshed",
+   "a straw opening designed to resist splashes with a seal that holds",
+   "Constructed of 90% recycled BPA free stainless steel for sustainable sipping, the"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/518CJQc340L._AC_SL1500_.jpg",
+  "link": "https://www.amazon.com/dp/B0CRMWHW47?tag=nelson8a05-20",
+  "fecha": "2026-12-12"
+ }
+]
