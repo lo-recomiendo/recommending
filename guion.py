@@ -13,6 +13,8 @@ DISCLOSURE = {
 HOOKS = {
     "es": [
         "¿Tus gavetas se ven así? Arréglalo en 2 minutos.",
+        "Tu cocina necesita esto y no lo sabías.",
+        "Así se ve una despensa organizada.",
         "Este hallazgo de Amazon cambia todo.",
         "Deja de perder espacio en tus gabinetes.",
         "¿Poco espacio? Esta es la solución.",
@@ -20,6 +22,8 @@ HOOKS = {
     ],
     "en": [
         "Your drawers look like this? Fix it in 2 minutes.",
+        "Your kitchen needs this and you didn't know it.",
+        "This is what an organized pantry looks like.",
         "This Amazon find changes everything.",
         "Stop wasting cabinet space. Do this instead.",
         "Small space? This is the fix.",
@@ -62,7 +66,7 @@ def _claude(p, idioma):
         f"Escribe el guion de un reel vertical de 20-30 segundos en {lengua} para promocionar "
         f"este producto de Amazon como afiliado.\nProducto: {p['nombre']}\n"
         f"Beneficios reales (de la ficha de Amazon): {p['beneficios']}\n"
-        "Contexto: el canal recomienda productos de Amazon para organizar el hogar. "
+        "Contexto: el canal recomienda productos de Amazon para la cocina y organizar el hogar. "
         "Estructura problema -> solución: el hook nombra un problema real de espacio u orden. "
         "Reglas: no inventes datos ni precios, no digas que lo has usado, no prometas resultados, frases cortas habladas. "
         "Responde SOLO JSON: {\"hook\": str (máx 12 palabras, que detenga el scroll), "

@@ -19,16 +19,18 @@ CSV = AQUI / "productos.csv"
 CAMPOS = ["asin", "nombre", "beneficios", "imagenes", "hashtags", "imagen_url"]
 
 PAGINAS_DEF = ",".join(f"https://www.amazon.com/gp/movers-and-shakers/{c}" for c in [
-    "home-garden/3610841",  # Home Storage & Organization
-    "home-garden", "kitchen", "hi",  # Hogar, Cocina, Herramientas y mejoras del hogar
-    "appliances", "office-products"])
-PALABRAS_DEF = ("drawer organizer,closet organization,cabinet organizer,kitchen storage,pantry organization,"
-                "under sink organizer,garage storage,tool storage,shelf organizer,cabinet hardware")
-HASHTAGS_BASE = "#amazonhome #homeorganization #organizationhacks #amazonfinds"
+    "kitchen",               # Cocina (4.5% de comisión) -> prioridad
+    "home-garden/3610841",   # Home Storage & Organization (3%)
+    "home-garden", "hi"])    # Hogar y Herramientas (3%), solo si falta
+PALABRAS_DEF = ("kitchen organizer,pantry organization,spice rack,kitchen drawer organizer,kitchen gadgets,"
+                "fridge organizer,under sink organizer,kitchen storage containers,drawer organizer,closet organization")
+HASHTAGS_BASE = "#kitchenorganization #kitchengadgets #amazonkitchen #amazonfinds"
 
 
 NICHO_DEF = ("organiz,organis,storage,drawer,closet,cabinet,shelf,shelv,rack,bin,basket,divider,hanger,"
-             "holder,caddy,container,pantry,stackable,under sink,lazy susan,hook,label,tray,turntable")
+             "holder,caddy,container,pantry,stackable,under sink,lazy susan,hook,label,tray,turntable,"
+             "spice,utensil,chopper,slicer,peeler,opener,measuring,dispenser,kitchen gadget,cutting board,"
+             "colander,strainer,grater,lid,canister,jar")
 
 
 def _es_del_nicho(titulo):
@@ -114,9 +116,12 @@ def _rainforest(n, excluir):
             validos = [x for x in validos if _es_del_nicho(x.get("title", ""))]
         candidatos.append(validos)
     # alterna categorías para que no salgan 3 productos de cocina seguidos
-    orden, i = [], 0
+    # prioridad a la primera categoría (cocina): 2 de cada 3 candidatos salen de ahí
+    orden, i, resto = [], 0, candidatos[1:] or [[]]
     while any(candidatos) and len(orden) < n * 8:
-        c = candidatos[i % len(candidatos)]
+        c = candidatos[0] if (i % 3 != 2 and candidatos and candidatos[0]) else resto[(i // 3) % len(resto)]
+        if not c:
+            c = next((x for x in candidatos if x), [])
         if c:
             orden.append(c.pop(0))
         i += 1
