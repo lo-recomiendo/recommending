@@ -1,5 +1,41 @@
 [
  {
+  "asin": "B0FK124QCT",
+  "nombre": "Owala FreeSip Sway Stainless Steel Water Bottle",
+  "beneficios": [
+   "The Owala FreeSip Sway 30 oz waterbottle spout lets you sip upright",
+   "The sliding tab creates a secure seal to help prevent accidental opening",
+   "Triple-wall insulated stainless steel keeps drinks cold throughout the day. Not intended"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/61qjqr0lt+L._AC_SL1080_.jpg",
+  "link": "https://www.amazon.com/dp/B0FK124QCT?tag=recommending03-20",
+  "fecha": "2026-12-13"
+ },
+ {
+  "asin": "B0G67239QQ",
+  "nombre": "YETI Rambler 20 oz Stainless Steel Vacuum",
+  "beneficios": [
+   "The Rambler 20 oz is built around double-wall vacuum insulation, a sealed",
+   "A magnetic slider snaps into place over the opening, helping contain your",
+   "FOOD-GRADE MATERIALS, ZERO HASSLE CLEANUP: The 20 oz Rambler is built from"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/71v3eCqWTfL._AC_SL1396_.jpg",
+  "link": "https://www.amazon.com/dp/B0G67239QQ?tag=recommending03-20",
+  "fecha": "2026-12-13"
+ },
+ {
+  "asin": "B09BDGQYW5",
+  "nombre": "Crock-Pot Electric Lunch Box",
+  "beneficios": [
+   "Perfect 20-oz. capacity for taking and warming your leftover meals, soups, chili",
+   "Easily declutters and stores separately",
+   "Prevents spills during transportation"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/915DFeP56jL._AC_SL1500_.jpg",
+  "link": "https://www.amazon.com/dp/B09BDGQYW5?tag=recommending03-20",
+  "fecha": "2026-12-13"
+ },
+ {
   "asin": "B0DF472VMZ",
   "nombre": "Owala SmoothSip Slider Insulated Stainless Steel Coffee",
   "beneficios": [
