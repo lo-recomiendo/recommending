@@ -10,7 +10,7 @@ import requests
 
 AQUI = Path(__file__).parent
 sys.path.insert(0, str(AQUI / "trading"))
-HOY = (dt.datetime.utcnow() - dt.timedelta(hours=5)).date()  # hora de Nueva York
+HOY = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=5)).date()  # hora de Nueva York
 DESDE = HOY - dt.timedelta(days=7)
 NOMBRES = {
     "fabrica-reels": "Reels Amazon", "historias-pendientes": "Historias Amazon",
@@ -133,3 +133,5 @@ if __name__ == "__main__":
         d = requests.post(f"https://api.telegram.org/bot{bot}/sendMessage", data={
             "chat_id": dueno, "text": texto[:4096], "disable_web_page_preview": "true"}, timeout=30).json()
         print("Enviado a tu Telegram" if d.get("ok") else f"No se pudo enviar: {d}")
+    else:
+        print(f"No envío: falta TELEGRAM_OWNER_ID ({bool(dueno)}) o TELEGRAM_BOT_TOKEN ({bool(bot)})")
