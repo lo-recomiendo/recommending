@@ -96,15 +96,27 @@ def publicar():
     if not PENDIENTE.exists():
         print("Nada pendiente.")
         return
+    import telegram
     p = json.loads(PENDIENTE.read_text(encoding="utf-8"))
+    errores, mid, link = [], "", ""
+    if telegram.activo():
+        try:
+            telegram.enviar_video(CARPETA / p["reel"], p["caption"])
+        except Exception as e:  # noqa: BLE001
+            errores.append(f"telegram: {e}")
     base = SITIO.rstrip("/") + "/trading/v/"
-    _esperar(base + p["reel"])
-    _esperar(base + p["historia"])
-    mid, link = instagram.publicar(base + p["reel"], p["caption"], "REELS")
     try:
-        instagram.publicar(base + p["historia"], tipo="STORIES")
+        _esperar(base + p["reel"])
+        _esperar(base + p["historia"])
+        mid, link = instagram.publicar(base + p["reel"], p["caption"], "REELS")
+        try:
+            instagram.publicar(base + p["historia"], tipo="STORIES")
+        except Exception as e:  # noqa: BLE001
+            print(f"  ! historia falló: {e}")
     except Exception as e:  # noqa: BLE001
-        print(f"  ! historia falló: {e}")
+        errores.append(f"instagram: {e}")
+    for e in errores:
+        print(f"  ! {e}")
     nuevo = not REGISTRO.exists()
     with REGISTRO.open("a", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -112,6 +124,8 @@ def publicar():
             w.writerow(["fecha", "tipo", "video", "instagram"])
         w.writerow([dt.date.today().isoformat(), p["tipo"], p["reel"], link or mid])
     PENDIENTE.unlink()
+    if errores:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

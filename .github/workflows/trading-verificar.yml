@@ -8,6 +8,8 @@ jobs:
     env:
       IG_TRADING_TOKEN: ${{ secrets.IG_TRADING_TOKEN }}
       IG_TRADING_USER_ID: ${{ secrets.IG_TRADING_USER_ID }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       MYFXBOOK_EMAIL: ${{ secrets.MYFXBOOK_EMAIL }}
       MYFXBOOK_PASSWORD: ${{ secrets.MYFXBOOK_PASSWORD }}
       MYFXBOOK_CUENTA: ${{ vars.MYFXBOOK_CUENTA }}
@@ -18,3 +20,5 @@ jobs:
       - run: pip install requests
       - run: python -c "import sys; sys.path.insert(0,'trading'); import instagram; instagram.verificar()"
       - run: python trading/stats.py
+      - if: env.TELEGRAM_BOT_TOKEN != ''
+        run: python -c "import sys; sys.path.insert(0,'trading'); import telegram; telegram.grupos()"
