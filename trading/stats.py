@@ -40,8 +40,15 @@ def desde_myfxbook():
     ses = _get("login.json", email=email, password=clave)["session"]
     try:
         cuentas = _get("get-my-accounts.json", session=ses)["accounts"]
-        buscar = os.environ.get("MYFXBOOK_CUENTA", "").lower()
-        cuenta = next((c for c in cuentas if buscar and buscar in c["name"].lower()), None) or cuentas[0]
+        buscar = os.environ.get("MYFXBOOK_CUENTA", "").strip().lower()
+        if not buscar:
+            raise SinDatos("falta la variable MYFXBOOK_CUENTA (nombre de la cuenta en Myfxbook); "
+                           "cuentas: " + ", ".join(c["name"] for c in cuentas))
+        cuenta = next((c for c in cuentas if c["name"].strip().lower() == buscar), None) or \
+            next((c for c in cuentas if buscar in c["name"].lower()), None)
+        if not cuenta:
+            raise SinDatos(f"no encontré '{buscar}' en Myfxbook; cuentas: " + ", ".join(c["name"] for c in cuentas))
+        print(f"  Cuenta Myfxbook: {cuenta['name']}")
         hoy = dt.date.today()
         inicio = _fecha(cuenta["firstTradeDate"].split(" ")[0]) if cuenta.get("firstTradeDate") else hoy - dt.timedelta(days=365)
         dg = _get("get-daily-gain.json", session=ses, id=cuenta["id"],
