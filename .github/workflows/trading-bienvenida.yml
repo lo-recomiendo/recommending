@@ -1,0 +1,16 @@
+# Publica y fija el mensaje de bienvenida en el canal (solo manual)
+name: trading-bienvenida
+on:
+  workflow_dispatch: {}
+jobs:
+  bienvenida:
+    runs-on: ubuntu-latest
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install requests numpy opencv-python-headless Pillow edge-tts
+      - run: python trading/fabrica_trading.py bienvenida

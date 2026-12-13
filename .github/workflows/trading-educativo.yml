@@ -1,8 +1,8 @@
-# Reel educativo de AT Algo Gold Breakout en @algotrading.oro (miércoles 6:23 pm Caracas)
+# Reel educativo de AT Algo Gold Breakout en @algotrading.oro (lunes, miércoles y viernes 6:23 pm Caracas)
 name: trading-educativo
 on:
   schedule:
-    - cron: "23 22 * * 3"
+    - cron: "23 22 * * 1,3,5"
   workflow_dispatch: {}
 permissions:
   contents: write

@@ -75,7 +75,7 @@ def desde_myfxbook():
     g_prev = previo[-1] if previo else 0.0
     semana = ((1 + serie[-1][1] / 100) / (1 + g_prev / 100) - 1) * 100
 
-    sem_ops = []
+    sem_ops, cierres = [], []
     for h in hist:
         if h.get("action", "").lower() not in ("buy", "sell"):
             continue
@@ -83,6 +83,7 @@ def desde_myfxbook():
             cierre = dt.datetime.strptime(h["closeTime"], "%m/%d/%Y %H:%M").date()
         except (KeyError, ValueError):
             continue
+        cierres.append([cierre.isoformat(), float(h.get("profit", 0))])
         if cierre > hace7:
             sem_ops.append(float(h.get("profit", 0)))
     dias = (fin - serie[0][0]).days
@@ -96,6 +97,8 @@ def desde_myfxbook():
         "dias": dias,
         "ops_semana": len(sem_ops),
         "curva": [[d.isoformat(), v] for d, v in serie],
+        "cierres": cierres,
+        "actualizada": cuenta.get("lastUpdateDate", ""),
         "fuente": "Myfxbook",
     }
 
@@ -109,6 +112,21 @@ def desde_manual():
     if edad > 6:
         raise SinDatos(f"stats_manual.json tiene {edad} días; no publico números viejos")
     return s
+
+
+def hoy_caracas():
+    return (dt.datetime.utcnow() - dt.timedelta(hours=4)).date()
+
+
+def valor_en(s, fecha):
+    """Ganancia acumulada (%) al cierre de 'fecha' (último punto de la curva en o antes)."""
+    vals = [v for d, v in s["curva"] if dt.date.fromisoformat(d) <= fecha]
+    return vals[-1] if vals else 0.0
+
+
+def ganancia_entre(s, desde, hasta):
+    """Ganancia compuesta (%) entre el cierre de 'desde' y el cierre de 'hasta'."""
+    return ((1 + valor_en(s, hasta) / 100) / (1 + valor_en(s, desde) / 100) - 1) * 100
 
 
 def obtener():

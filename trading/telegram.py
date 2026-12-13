@@ -67,3 +67,17 @@ def grupos():
                                                  m.get("can_post_messages", True))
         print(f"  Canal: {c.get('title')} ({cid}) -> bot es {m.get('status')}; "
               f"{'PUEDE publicar' if puede else 'NO puede publicar'}")
+
+
+def enviar_texto(texto, fijar=False):
+    cid = os.environ["TELEGRAM_CHAT_ID"].strip()
+    d = requests.post(_api("sendMessage"), data={"chat_id": cid, "text": texto,
+                                                 "disable_web_page_preview": "true"}, timeout=60).json()
+    if not d.get("ok"):
+        raise RuntimeError(f"Telegram: {d}")
+    print("  ✓ mensaje enviado a Telegram")
+    if fijar:
+        p = requests.post(_api("pinChatMessage"), data={"chat_id": cid, "message_id": d["result"]["message_id"],
+                                                        "disable_notification": "true"}, timeout=60).json()
+        print("  ✓ fijado" if p.get("ok") else f"  ! no se pudo fijar (dale al bot permiso de editar/fijar): {p}")
+    return d["result"]["message_id"]

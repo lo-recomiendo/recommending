@@ -119,3 +119,116 @@ def educativo(indice):
                 Aviso("Es de alto riesgo. Resultados pasados no garantizan resultados futuros.")]
     caption = f"{titulo}\n\n{intro}\n\n👉 Cómo copiar {NOMBRE} en Axi: link en mi perfil\n{TELEGRAM}\n\n{AVISO_TXT}\n\n{HASHTAGS}"
     return escenas, caption
+
+
+# ---------- más temas educativos ----------
+TEMAS += [
+    ("¿Qué es el apalancamiento?",
+     [("El apalancamiento te deja mover posiciones más grandes que tu dinero.",
+       "Te deja mover posiciones más grandes que tu dinero"),
+      ("Eso agranda las ganancias, pero también las pérdidas.", "Agranda las ganancias… y también las pérdidas"),
+      ("Por eso el tamaño que eliges al copiar es tu principal control de riesgo.",
+       "El monto que eliges al copiar es tu control de riesgo")],
+     "El apalancamiento multiplica en las dos direcciones."),
+    ("Cómo elegir a quién copiar",
+     [("No mires solo la ganancia. Mira cuánto ha caído en su peor momento.",
+       "No mires solo la ganancia: mira la peor caída"),
+      ("Mira cuánto tiempo lleva operando y si sus resultados son verificados.",
+       "¿Cuánto tiempo lleva? ¿Resultados verificados?"),
+      ("Y desconfía de quien promete ganancias seguras.", "Desconfía de quien promete ganancias seguras")],
+     "Tres cosas que reviso antes de copiar a cualquiera."),
+    ("Las semanas malas también cuentan",
+     [("Toda estrategia tiene semanas negativas. Esta también.", "Toda estrategia tiene semanas negativas"),
+      ("Por eso publico todas las semanas, no solo las buenas.", "Por eso publico todas, no solo las buenas"),
+      ("Si una caída te quitaría el sueño, estás copiando demasiado.",
+       "Si una caída te quita el sueño, estás copiando demasiado")],
+     "Transparencia en las buenas y en las malas."),
+    ("¿Dónde está tu dinero?",
+     [("Cuando copias, tu dinero queda en tu propia cuenta de Axi.", "Tu dinero queda en TU cuenta de Axi"),
+      ("Yo no puedo retirarlo ni moverlo. Solo se copian las operaciones.",
+       "Yo no puedo retirarlo ni moverlo"),
+      ("Puedes dejar de copiar y retirar desde tu portal de Axi cuando quieras.",
+       "Dejas de copiar y retiras cuando quieras")],
+     "Copiar no es entregarle tu dinero a nadie."),
+    ("Por qué no prometo ganancias",
+     [("Nadie puede garantizar ganancias en trading. Nadie.", "Nadie puede garantizar ganancias en trading"),
+      ("Lo que sí puedo hacer es mostrarte los resultados reales, cada semana.",
+       "Lo que sí hago: mostrar resultados reales cada semana"),
+      ("Tú decides con esos datos si te sirve o no.", "Tú decides con esos datos")],
+     "Si alguien te promete ganancias seguras, aléjate."),
+]
+
+
+def mensual(s, desde, hasta):
+    """Reporte del mes: desde = último día del mes anterior, hasta = último día del mes."""
+    import stats as st
+    mes = MESES[hasta.month - 1]
+    g = st.ganancia_entre(s, desde, hasta)
+    tot, dd = s["total"], s["dd"]
+    escenas = [
+        Titulo(f"Reporte de {mes} de {NOMBRE}.", titulo=f"Reporte de {mes}", sub=str(hasta.year)),
+        Numero(f"En {mes} la cuenta {'subió' if g >= 0 else 'bajó'} {pct_voz(abs(g))}.",
+               etiqueta=f"Resultado de {mes}", valor=g, sub="Datos de Myfxbook"),
+    ]
+    if s.get("curva") and len(s["curva"]) > 5:
+        escenas.append(Curva(f"Desde el inicio, el crecimiento es de {pct_voz(tot)}.",
+                             etiqueta=f"Crecimiento desde el {_fecha_txt(s['inicio'])}",
+                             valores=[v for _, v in s["curva"]]))
+    escenas += [
+        Tarjetas(f"La caída máxima histórica es de {pct_voz(dd)}.",
+                 items=[(f"Resultado de {mes}", pct(g), VERDE if g >= 0 else ROJO),
+                        ("Crecimiento total", pct(tot), VERDE if tot >= 0 else ROJO),
+                        ("Caída máxima (drawdown)", pct(dd, False), ROJO),
+                        ("Promedio mensual", pct(s.get("mensual", 0)), BLANCO)]),
+        CTA(f"Puedes copiarla en Axi Copy Trading como {NOMBRE}. Link en mi perfil."),
+        Aviso("Recuerda: es de alto riesgo y los resultados pasados no garantizan los futuros."),
+    ]
+    caption = (f"🗓️ Reporte de {mes} {hasta.year}: {pct(g)}\n"
+               f"📈 Desde el inicio: {pct(tot)} · Caída máxima: {pct(dd, False)}\n"
+               f"🤖 {NOMBRE} — bot en oro (XAUUSD)\n🔎 Datos de Myfxbook\n\n"
+               f"👉 Cómo copiarla en Axi: link en mi perfil\n{TELEGRAM}\n\n{AVISO_TXT}\n\n{HASHTAGS}")
+    return escenas, caption
+
+
+def diario(s, dia):
+    """Texto corto para el canal de Telegram. Devuelve None si ese día no hubo operaciones."""
+    import stats as st
+    ops = [p for d, p in s.get("cierres", []) if d == dia.isoformat()]
+    g = st.ganancia_entre(s, dia - dt.timedelta(days=1), dia)
+    if not ops and abs(g) < 0.005:
+        return None
+    lunes = dia - dt.timedelta(days=dia.weekday())
+    sem = st.ganancia_entre(s, lunes - dt.timedelta(days=1), dia)
+    mes = st.ganancia_entre(s, dia.replace(day=1) - dt.timedelta(days=1), dia)
+    gan = sum(1 for p in ops if p > 0)
+    ops_txt = (f"{len(ops)} {'operación' if len(ops) == 1 else 'operaciones'}, "
+               f"{gan} {'ganadora' if gan == 1 else 'ganadoras'}")
+    return (f"📅 Resumen del {_fecha_txt(dia.isoformat())} — {NOMBRE}\n\n"
+            f"{'🟢' if g >= 0 else '🔴'} Hoy: {pct(g)} ({ops_txt})\n"
+            f"📆 Esta semana: {pct(sem)}\n🗓️ Este mes: {pct(mes)}\n"
+            f"📈 Desde el inicio: {pct(s['total'])}\n\n"
+            f"🔎 Datos de Myfxbook\n⚠️ Alto riesgo. Resultados pasados no garantizan resultados futuros. "
+            f"No es asesoría financiera.\n💬 ¿Preguntas? @ATAlgoTradingbot")
+
+
+BIENVENIDA = f"""👋 Bienvenido a AT Algo | Algorithmic Trading
+
+Aquí publico los resultados reales de {NOMBRE}, una cuenta de copy trading en Axi operada por un bot en oro (XAUUSD).
+
+📅 Qué vas a ver aquí:
+• Resumen diario los días que el bot opera
+• Resultados de la semana cada domingo
+• Reporte de cada mes
+• Videos cortos para entender el copy trading
+Todos los números salen de Myfxbook, buenos o malos.
+
+📲 Cómo copiarla:
+1. Abre tu cuenta en Axi: https://www.axi.com/int/live-account?promocode=4713528
+2. Descarga la app Axi Copy Trading y regístrate ahí
+3. Busca "{NOMBRE}" y toca Copiar: https://axicom.onelink.me/MfaL/7y2dtuyu
+📖 Guía paso a paso: https://lo-recomiendo.github.io/recommending/copia/
+
+💵 Comisión: 20 % solo sobre ganancias, cobrada por Axi. Si no gana, no cobro.
+💬 ¿Preguntas? Escríbele a @ATAlgoTradingbot
+
+⚠️ Alto riesgo: operar CFDs con apalancamiento puede hacerte perder tu dinero. Resultados pasados no garantizan resultados futuros. No es asesoría financiera. No disponible para residentes de EE. UU."""

@@ -61,6 +61,13 @@ def generar(tipo, stats=None):
         nombre = f"{hoy}-semanal"
         (CARPETA.parent / "stats.json").write_text(json.dumps(
             {k: s.get(k) for k in ("fecha", "inicio", "total", "semana", "dd", "mensual")}), encoding="utf-8")
+    elif tipo == "mensual":
+        import stats as st
+        s = stats or st.obtener()
+        hasta = st.hoy_caracas().replace(day=1) - dt.timedelta(days=1)
+        desde = hasta.replace(day=1) - dt.timedelta(days=1)
+        escenas, caption = contenido.mensual(s, desde, hasta)
+        nombre = f"{hoy}-mensual"
     else:
         i = est["educativo"]
         escenas, caption = contenido.educativo(i)
@@ -137,6 +144,20 @@ if __name__ == "__main__":
         instagram.verificar()
     elif cmd == "generar":
         generar(sys.argv[2] if len(sys.argv) > 2 else "educativo")
+    elif cmd == "diario":
+        import stats as st
+        import telegram
+        s = st.desde_myfxbook()
+        dia = st.hoy_caracas()
+        txt = contenido.diario(s, dia)
+        if txt is None:
+            print(f"Sin operaciones el {dia}: no publico nada.")
+        else:
+            print(txt)
+            telegram.enviar_texto(txt)
+    elif cmd == "bienvenida":
+        import telegram
+        telegram.enviar_texto(contenido.BIENVENIDA, fijar=True)
     elif cmd == "publicar":
         publicar()
     else:

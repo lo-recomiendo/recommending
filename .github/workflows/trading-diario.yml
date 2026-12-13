@@ -1,0 +1,22 @@
+# Resumen diario en el canal de Telegram (lunes a viernes 7:41 pm Caracas). Solo si hubo operaciones.
+name: trading-diario
+on:
+  schedule:
+    - cron: "41 23 * * 1-5"
+  workflow_dispatch: {}
+concurrency: { group: trading, cancel-in-progress: false }
+jobs:
+  diario:
+    runs-on: ubuntu-latest
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      MYFXBOOK_EMAIL: ${{ secrets.MYFXBOOK_EMAIL }}
+      MYFXBOOK_PASSWORD: ${{ secrets.MYFXBOOK_PASSWORD }}
+      MYFXBOOK_CUENTA: ${{ vars.MYFXBOOK_CUENTA }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install requests numpy opencv-python-headless Pillow edge-tts
+      - run: python trading/fabrica_trading.py diario
