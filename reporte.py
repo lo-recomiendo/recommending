@@ -115,9 +115,35 @@ def seccion_trading():
     return out
 
 
+def seccion_clics():
+    try:
+        r = requests.get("https://contador.rcmstats.workers.dev/resumen", params={"dias": 7}, timeout=30).json()
+    except Exception as e:  # noqa: BLE001
+        return [f"👆 CLICS: no pude leer el contador ({e})"]
+    t = r.get("total", {})
+    def suma(pre):
+        return sum(v for k, v in t.items() if k.startswith(pre))
+    out = ["👆 VISITAS Y CLICS (últimos 7 días)",
+           f"  Página de Amazon: {t.get('visita:amazon', 0)} visitas → {suma('amz:')} clics a productos"]
+    nombres = {}
+    f = AQUI / "docs" / "productos.json"
+    if f.exists():
+        import json
+        nombres = {p["asin"]: p["nombre"] for p in json.loads(f.read_text(encoding="utf-8"))}
+    top = sorted(((v, k[4:]) for k, v in t.items() if k.startswith("amz:")), reverse=True)[:5]
+    for v, asin in top:
+        out.append(f"    • {nombres.get(asin, asin)[:40]}: {v}")
+    out.append(f"  Página de Etsy: {t.get('visita:etsy', 0)} visitas → {suma('etsy:')} clics a anuncios")
+    out.append(f"  Página de copy trading: {t.get('visita:copia', 0)} visitas → "
+               f"{t.get('axi:abrir', 0)} abrir cuenta, {t.get('axi:copiar', 0)} copiar, "
+               f"{t.get('tg:canal', 0)} canal, {t.get('tg:bot', 0)} bot")
+    out.append("  (Las compras y ventas se ven en Amazon y Etsy; esto cuenta los toques en tus páginas)")
+    return out
+
+
 def armar():
     partes = [f"📋 REPORTE SEMANAL — {DESDE.strftime('%d/%m')} al {HOY.strftime('%d/%m/%Y')}"]
-    for f in (seccion_fabricas, seccion_amazon, seccion_etsy, seccion_trading):
+    for f in (seccion_fabricas, seccion_clics, seccion_amazon, seccion_etsy, seccion_trading):
         try:
             partes.append("\n".join(f()))
         except Exception as e:  # noqa: BLE001
