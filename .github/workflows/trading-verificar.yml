@@ -1,0 +1,16 @@
+# Prueba la conexión con @algotrading.oro (no publica nada)
+name: trading-verificar
+on:
+  workflow_dispatch: {}
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    env:
+      IG_TRADING_TOKEN: ${{ secrets.IG_TRADING_TOKEN }}
+      IG_TRADING_USER_ID: ${{ secrets.IG_TRADING_USER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install requests
+      - run: python -c "import sys; sys.path.insert(0,'trading'); import instagram; instagram.verificar()"

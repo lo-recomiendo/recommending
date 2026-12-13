@@ -1,0 +1,119 @@
+"""Guiones: reel semanal de resultados y reels educativos (sin promesas de ganancias)."""
+import datetime as dt
+
+from render import CTA, Aviso, Curva, Numero, Tarjetas, Texto, Titulo, NOMBRE, pct, pct_voz, VERDE, ROJO, BLANCO
+
+MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
+HASHTAGS = "#copytrading #trading #oro #xauusd #forex #axi #tradingalgoritmico #bottrading #inversiones"
+AVISO_TXT = ("⚠️ Alto riesgo: los CFDs con apalancamiento pueden hacerte perder dinero rápidamente. "
+             "Resultados pasados no garantizan resultados futuros. No es asesoría financiera. "
+             "Comisión de rendimiento: 20 % solo sobre ganancias. No disponible en EE. UU.")
+
+
+def _fecha_txt(iso):
+    d = dt.date.fromisoformat(iso)
+    return f"{d.day} de {MESES[d.month - 1]}"
+
+
+def semanal(s):
+    sem, tot, dd = s["semana"], s["total"], s["dd"]
+    sube = sem >= 0
+    escenas = [
+        Titulo(f"Resultados de la semana de {NOMBRE}.", titulo="Resultados de la semana",
+               sub=f"al {_fecha_txt(s['fecha'])}"),
+        Numero(f"Esta semana la cuenta {'subió' if sube else 'bajó'} {pct_voz(abs(sem))}.",
+               etiqueta="Esta semana", valor=sem,
+               sub=f"{s.get('ops_semana', 0)} operaciones cerradas" if s.get("ops_semana") is not None else None),
+    ]
+    if s.get("curva") and len(s["curva"]) > 5:
+        escenas.append(Curva(f"Desde el inicio, el crecimiento es de {pct_voz(tot)}.",
+                             etiqueta=f"Crecimiento desde el {_fecha_txt(s['inicio'])}",
+                             valores=[v for _, v in s["curva"]]))
+    else:
+        escenas.append(Numero(f"Desde el inicio, el crecimiento es de {pct_voz(tot)}.",
+                              etiqueta="Desde el inicio", valor=tot))
+    items = [("Crecimiento total", pct(tot), VERDE if tot >= 0 else ROJO),
+             ("Caída máxima (drawdown)", pct(dd, False), ROJO)]
+    if s.get("ganadoras_pct") is not None:
+        items.append(("Operaciones ganadoras", pct(s["ganadoras_pct"], False), BLANCO))
+    if s.get("operaciones"):
+        items.append(("Operaciones en total", str(s["operaciones"]), BLANCO))
+    escenas += [
+        Tarjetas(f"La caída máxima ha sido de {pct_voz(dd)}. Así que sí, también hay semanas malas.",
+                 items=items),
+        CTA(f"Si quieres verla, búscala en Axi Copy Trading como {NOMBRE}. El link está en mi perfil."),
+        Aviso("Recuerda: es de alto riesgo y los resultados pasados no garantizan los futuros."),
+    ]
+    caption = (f"📊 Semana al {_fecha_txt(s['fecha'])}: {pct(sem)}\n"
+               f"📈 Desde el inicio: {pct(tot)} · Caída máxima: {pct(dd, False)}\n"
+               f"🤖 {NOMBRE} — bot en oro (XAUUSD)\n"
+               f"🔎 Datos de {s.get('fuente', 'Myfxbook')}\n\n"
+               f"👉 Cómo copiarla en Axi: link en mi perfil\n\n{AVISO_TXT}\n\n{HASHTAGS}")
+    return escenas, caption
+
+
+# Cada tema: (título, [(voz, texto en pantalla), ...], texto del caption)
+TEMAS = [
+    ("¿Qué es el copy trading?",
+     [("El copy trading es copiar automáticamente las operaciones de otra cuenta.",
+       "Copias automáticamente las operaciones de otra cuenta"),
+      ("Cuando ella abre una operación, tu cuenta abre la misma, en proporción a tu dinero.",
+       "Si ella abre una operación, tu cuenta abre la misma, a tu escala"),
+      ("Tú sigues siendo el dueño de tu dinero y puedes dejar de copiar cuando quieras.",
+       "Tu dinero sigue en tu cuenta. Dejas de copiar cuando quieras")],
+     "El copy trading te deja copiar las operaciones de otra cuenta, en proporción a tu capital."),
+    ("Cómo copiar en Axi",
+     [("Primero abre tu cuenta en Axi y deposita.", "1. Abre tu cuenta en Axi y deposita"),
+      ("Luego descarga la app Axi Copy Trading.", "2. Descarga la app Axi Copy Trading"),
+      (f"Busca {NOMBRE}, elige cuánto quieres asignar y toca copiar.",
+       f"3. Busca “{NOMBRE}”, elige el monto y toca Copiar")],
+     "Tres pasos para copiar la cuenta desde la app de Axi."),
+    ("¿Qué es el drawdown?",
+     [("El drawdown es la caída más grande que ha tenido la cuenta desde un máximo.",
+       "Es la caída más grande desde un máximo"),
+      ("Te dice cuánto te habría tocado aguantar en la peor racha.",
+       "Te dice cuánto habrías aguantado en la peor racha"),
+      ("Antes de copiar a cualquiera, mira el drawdown, no solo la ganancia.",
+       "Antes de copiar a alguien, mira el drawdown, no solo la ganancia")],
+     "La ganancia es la mitad de la historia. El drawdown es la otra mitad."),
+    ("¿Cuánto cobro?",
+     [("Cobro una comisión de rendimiento del veinte por ciento.", "Comisión de rendimiento: 20 %"),
+      ("Solo se cobra sobre las ganancias. Si la cuenta no gana, no cobro.",
+       "Solo sobre ganancias. Si no gana, no cobro"),
+      ("Axi la descuenta automáticamente; no me envías dinero a mí.",
+       "Axi la descuenta sola. Nunca me envías dinero a mí")],
+     "Comisión de rendimiento del 20 %, solo sobre ganancias, cobrada por Axi."),
+    ("¿Por qué un bot?",
+     [("La cuenta la opera un bot con reglas fijas, sin emociones.", "Un bot opera con reglas fijas, sin emociones"),
+      ("No se cansa, no se asusta y no persigue pérdidas.", "No se cansa, no se asusta, no persigue pérdidas"),
+      ("Pero un bot también pierde. Ninguna estrategia gana siempre.",
+       "Pero también pierde. Ninguna estrategia gana siempre")],
+     "Un bot quita las emociones, pero no quita el riesgo."),
+    ("Riesgo primero",
+     [("Empieza con un monto pequeño que puedas perder.", "Empieza con poco: lo que puedas perder"),
+      ("Nunca copies con dinero que necesitas para vivir.", "Nunca uses dinero que necesitas para vivir"),
+      ("Mira cómo se comporta unas semanas antes de subir el monto.", "Obsérvala unas semanas antes de subir el monto")],
+     "La primera regla del copy trading: protege tu capital."),
+    ("¿Por qué oro?",
+     [("El bot opera solo oro contra dólar, XAUUSD.", "Opera solo oro contra dólar: XAUUSD"),
+      ("El oro se mueve mucho cada día, y eso da oportunidades.", "El oro se mueve mucho cada día"),
+      ("Pero esos movimientos grandes también pueden ir en tu contra.",
+       "Esos movimientos grandes también pueden ir en tu contra")],
+     "Oro: mucho movimiento, en las dos direcciones."),
+    ("Los resultados son públicos",
+     [("Cada domingo publico los resultados de la semana, buenos o malos.",
+       "Cada domingo: resultados de la semana, buenos o malos"),
+      ("Los números salen de Myfxbook, no de capturas editadas.", "Los números salen de Myfxbook"),
+      ("Así puedes decidir con datos, no con promesas.", "Decide con datos, no con promesas")],
+     "Resultados semanales, verificados, sin filtro."),
+]
+
+
+def educativo(indice):
+    titulo, pasos, intro = TEMAS[indice % len(TEMAS)]
+    escenas = [Titulo(titulo.replace("¿", "").replace("?", "") + ".", titulo=titulo, sub=NOMBRE)]
+    escenas += [Texto(v, cuerpo=t) for v, t in pasos]
+    escenas += [CTA(f"Encuéntrala en Axi Copy Trading como {NOMBRE}. Link en mi perfil."),
+                Aviso("Es de alto riesgo. Resultados pasados no garantizan resultados futuros.")]
+    caption = f"{titulo}\n\n{intro}\n\n👉 Cómo copiar {NOMBRE} en Axi: link en mi perfil\n\n{AVISO_TXT}\n\n{HASHTAGS}"
+    return escenas, caption
