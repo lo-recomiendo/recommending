@@ -23,7 +23,7 @@ def semanal(s):
                sub=f"al {_fecha_txt(s['fecha'])}"),
         Numero(f"Esta semana la cuenta {'subió' if sube else 'bajó'} {pct_voz(abs(sem))}.",
                etiqueta="Esta semana", valor=sem,
-               sub=f"{s.get('ops_semana', 0)} operaciones cerradas" if s.get("ops_semana") is not None else None),
+               sub="Últimos 7 días"),
     ]
     if s.get("curva") and len(s["curva"]) > 5:
         escenas.append(Curva(f"Desde el inicio, el crecimiento es de {pct_voz(tot)}.",
@@ -34,10 +34,10 @@ def semanal(s):
                               etiqueta="Desde el inicio", valor=tot))
     items = [("Crecimiento total", pct(tot), VERDE if tot >= 0 else ROJO),
              ("Caída máxima (drawdown)", pct(dd, False), ROJO)]
-    if s.get("ganadoras_pct") is not None:
-        items.append(("Operaciones ganadoras", pct(s["ganadoras_pct"], False), BLANCO))
-    if s.get("operaciones"):
-        items.append(("Operaciones en total", str(s["operaciones"]), BLANCO))
+    if s.get("mensual"):
+        items.append(("Promedio mensual", pct(s["mensual"]), VERDE if s["mensual"] >= 0 else ROJO))
+    if s.get("dias"):
+        items.append(("Días operando", str(s["dias"]), BLANCO))
     escenas += [
         Tarjetas(f"La caída máxima ha sido de {pct_voz(dd)}. Así que sí, también hay semanas malas.",
                  items=items),

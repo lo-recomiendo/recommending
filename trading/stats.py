@@ -48,7 +48,13 @@ def desde_myfxbook():
             next((c for c in cuentas if buscar in c["name"].lower()), None)
         if not cuenta:
             raise SinDatos(f"no encontré '{buscar}' en Myfxbook; cuentas: " + ", ".join(c["name"] for c in cuentas))
-        print(f"  Cuenta Myfxbook: {cuenta['name']}")
+        print(f"  Cuenta Myfxbook: {cuenta['name']} (actualizada {cuenta.get('lastUpdateDate')})")
+        try:
+            act = dt.datetime.strptime(cuenta["lastUpdateDate"], "%m/%d/%Y %H:%M").date()
+            if (dt.date.today() - act).days > 3:
+                raise SinDatos(f"Myfxbook no se actualiza desde {act}; revisa el EA de Myfxbook en el VPS")
+        except (KeyError, ValueError):
+            pass
         hoy = dt.date.today()
         inicio = _fecha(cuenta["firstTradeDate"].split(" ")[0]) if cuenta.get("firstTradeDate") else hoy - dt.timedelta(days=365)
         dg = _get("get-daily-gain.json", session=ses, id=cuenta["id"],
@@ -63,30 +69,31 @@ def desde_myfxbook():
 
     if not serie:
         raise SinDatos("Myfxbook no devolvió la curva")
-    fin = serie[-1][0]
+    fin = dt.date.today()
     hace7 = fin - dt.timedelta(days=7)
     previo = [v for d, v in serie if d <= hace7]
     g_prev = previo[-1] if previo else 0.0
     semana = ((1 + serie[-1][1] / 100) / (1 + g_prev / 100) - 1) * 100
 
-    ops = [h for h in hist if h.get("action", "").lower() in ("buy", "sell")]
     sem_ops = []
-    for h in ops:
+    for h in hist:
+        if h.get("action", "").lower() not in ("buy", "sell"):
+            continue
         try:
             cierre = dt.datetime.strptime(h["closeTime"], "%m/%d/%Y %H:%M").date()
         except (KeyError, ValueError):
             continue
         if cierre > hace7:
             sem_ops.append(float(h.get("profit", 0)))
-    ganadas = sum(1 for p in (float(h.get("profit", 0)) for h in ops) if p > 0)
+    dias = (fin - serie[0][0]).days
     return {
         "fecha": fin.isoformat(),
         "inicio": serie[0][0].isoformat(),
         "total": float(cuenta["gain"]),
         "semana": round(semana, 2),
         "dd": float(cuenta["drawdown"]),
-        "operaciones": len(ops),
-        "ganadoras_pct": round(100 * ganadas / len(ops), 1) if ops else None,
+        "mensual": float(cuenta.get("monthly") or 0),
+        "dias": dias,
         "ops_semana": len(sem_ops),
         "curva": [[d.isoformat(), v] for d, v in serie],
         "fuente": "Myfxbook",
