@@ -4,7 +4,8 @@ import datetime as dt
 from render import CTA, Aviso, Curva, Numero, Tarjetas, Texto, Titulo, NOMBRE, pct, pct_voz, VERDE, ROJO, BLANCO
 
 MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
-TELEGRAM = "📣 Resultados también en Telegram: t.me/ATAlgoTrading"
+TELEGRAM = ("📣 Resultados también en Telegram: t.me/ATAlgoTrading\n"
+            "💬 ¿Preguntas? Escríbele a @ATAlgoTradingbot")
 HASHTAGS = "#copytrading #trading #oro #xauusd #forex #axi #tradingalgoritmico #bottrading #inversiones"
 AVISO_TXT = ("⚠️ Alto riesgo: los CFDs con apalancamiento pueden hacerte perder dinero rápidamente. "
              "Resultados pasados no garantizan resultados futuros. No es asesoría financiera. "
