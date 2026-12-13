@@ -4,6 +4,7 @@ import datetime as dt
 from render import CTA, Aviso, Curva, Numero, Tarjetas, Texto, Titulo, NOMBRE, pct, pct_voz, VERDE, ROJO, BLANCO
 
 MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
+TELEGRAM = "📣 Resultados también en Telegram: t.me/ATAlgoTrading"
 HASHTAGS = "#copytrading #trading #oro #xauusd #forex #axi #tradingalgoritmico #bottrading #inversiones"
 AVISO_TXT = ("⚠️ Alto riesgo: los CFDs con apalancamiento pueden hacerte perder dinero rápidamente. "
              "Resultados pasados no garantizan resultados futuros. No es asesoría financiera. "
@@ -48,7 +49,7 @@ def semanal(s):
                f"📈 Desde el inicio: {pct(tot)} · Caída máxima: {pct(dd, False)}\n"
                f"🤖 {NOMBRE} — bot en oro (XAUUSD)\n"
                f"🔎 Datos de {s.get('fuente', 'Myfxbook')}\n\n"
-               f"👉 Cómo copiarla en Axi: link en mi perfil\n\n{AVISO_TXT}\n\n{HASHTAGS}")
+               f"👉 Cómo copiarla en Axi: link en mi perfil\n{TELEGRAM}\n\n{AVISO_TXT}\n\n{HASHTAGS}")
     return escenas, caption
 
 
@@ -115,5 +116,5 @@ def educativo(indice):
     escenas += [Texto(v, cuerpo=t) for v, t in pasos]
     escenas += [CTA(f"Encuéntrala en Axi Copy Trading como {NOMBRE}. Link en mi perfil."),
                 Aviso("Es de alto riesgo. Resultados pasados no garantizan resultados futuros.")]
-    caption = f"{titulo}\n\n{intro}\n\n👉 Cómo copiar {NOMBRE} en Axi: link en mi perfil\n\n{AVISO_TXT}\n\n{HASHTAGS}"
+    caption = f"{titulo}\n\n{intro}\n\n👉 Cómo copiar {NOMBRE} en Axi: link en mi perfil\n{TELEGRAM}\n\n{AVISO_TXT}\n\n{HASHTAGS}"
     return escenas, caption

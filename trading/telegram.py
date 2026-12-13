@@ -51,4 +51,17 @@ def grupos():
     for cid, nombre in vistos.items():
         print(f"  Grupo: {nombre}  ->  TELEGRAM_CHAT_ID = {cid}")
     if not vistos:
-        print("  No veo grupos: agrega el bot al grupo y escribe un mensaje en el grupo.")
+        print("  No veo grupos en mensajes recientes.")
+    cid = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if cid:
+        chat = requests.get(_api("getChat"), params={"chat_id": cid}, timeout=30).json()
+        if not chat.get("ok"):
+            print(f"  ! No encuentro {cid}: {chat.get('description')}")
+            return
+        c = chat["result"]
+        m = requests.get(_api("getChatMember"), params={"chat_id": cid, "user_id": me.get("id")},
+                         timeout=30).json().get("result", {})
+        puede = m.get("status") == "creator" or (m.get("status") == "administrator" and
+                                                 m.get("can_post_messages", True))
+        print(f"  Canal: {c.get('title')} ({cid}) -> bot es {m.get('status')}; "
+              f"{'PUEDE publicar' if puede else 'NO puede publicar'}")
