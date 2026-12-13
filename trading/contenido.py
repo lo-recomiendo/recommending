@@ -290,3 +290,55 @@ TEMAS += [
       ("Decide tu plan antes, y síguelo.", "Decide tu plan antes y síguelo")],
      "El bot no tiene emociones. Tú sí: planifica."),
 ]
+
+# ---------- la plataforma: tu dinero siempre lo controlas tú ----------
+CONTROL = [
+    ("Tu cuenta, a tu nombre",
+     [("Cuando copias, abres tu propia cuenta en Axi, a tu nombre.", "Abres TU cuenta en Axi, a tu nombre"),
+      ("El dinero lo depositas en tu cuenta, no me lo envías a mí.", "Depositas en tu cuenta. Nunca me envías dinero"),
+      ("Yo no tengo acceso a tu cuenta ni a tu dinero.", "Yo no tengo acceso a tu cuenta ni a tu dinero")],
+     "En copy trading tu dinero nunca sale de tu cuenta."),
+    ("Tú decides cuánto",
+     [("En la app Axi Copy Trading eliges cuánto dinero asignar a la copia.", "Tú eliges cuánto asignar a la copia"),
+      ("Las operaciones se copian en proporción a ese monto.", "Las operaciones se copian a tu escala"),
+      ("Puedes empezar con poco y ajustar cuando quieras.", "Empieza con poco y ajusta cuando quieras")],
+     "El monto lo controlas tú, siempre."),
+    ("Paras cuando quieras",
+     [("Puedes dejar de copiar en cualquier momento desde la app.", "Dejas de copiar cuando quieras, desde la app"),
+      ("No hay permanencia ni contrato conmigo.", "Sin permanencia ni contrato conmigo"),
+      ("Tu dinero sigue en tu cuenta de Axi.", "Tu dinero sigue en tu cuenta de Axi")],
+     "Entrar y salir depende solo de ti."),
+    ("Retiros: los haces tú",
+     [("Los retiros se hacen desde tu propio portal de Axi.", "Retiras desde TU portal de Axi"),
+      ("Solo tú puedes pedir un retiro de tu cuenta.", "Solo tú puedes pedir un retiro"),
+      ("Yo no puedo mover, retirar ni tocar tu dinero.", "Yo no puedo mover ni retirar tu dinero")],
+     "Tu dinero entra y sale solo por tu decisión."),
+    ("¿Qué copio exactamente?",
+     [("Lo único que se copia son las operaciones del bot.", "Solo se copian las operaciones del bot"),
+      ("No veo tus datos personales ni tu saldo.", "No veo tus datos personales ni tu saldo"),
+      ("La conexión la maneja la plataforma de Axi, no yo.", "La conexión la maneja Axi, no yo")],
+     "Copy trading es copiar operaciones, no entregar tu cuenta."),
+    ("La comisión, clara",
+     [("La comisión de rendimiento es del veinte por ciento, solo sobre ganancias.", "20 % solo sobre ganancias"),
+      ("Axi la calcula y la descuenta. Tú la ves en la app.", "Axi la calcula y la ves en la app"),
+      ("Si la copia no gana, no se cobra.", "Si no gana, no se cobra")],
+     "Sin cobros escondidos: todo se ve en la app de Axi."),
+    ("La app Axi Copy Trading",
+     [("En la app ves las estadísticas de cada estrategia antes de copiar.", "Ves las estadísticas antes de copiar"),
+      ("Ves en tiempo real las operaciones que se copian en tu cuenta.", "Ves las operaciones copiadas en tiempo real"),
+      ("Y desde ahí mismo ajustas el monto o dejas de copiar.", "Ajustas el monto o dejas de copiar ahí mismo")],
+     "Todo el control está en tu teléfono."),
+]
+
+
+def _intercalar(a, b):
+    out = []
+    for i in range(max(len(a), len(b))):
+        if i < len(b):
+            out.append(b[i])
+        if i < len(a):
+            out.append(a[i])
+    return out
+
+
+TEMAS[:] = _intercalar(TEMAS, CONTROL)
