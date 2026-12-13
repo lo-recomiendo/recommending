@@ -59,6 +59,8 @@ def generar(tipo, stats=None):
         s = stats or st.obtener()
         escenas, caption = contenido.semanal(s)
         nombre = f"{hoy}-semanal"
+        (CARPETA.parent / "stats.json").write_text(json.dumps(
+            {k: s.get(k) for k in ("fecha", "inicio", "total", "semana", "dd", "mensual")}), encoding="utf-8")
     else:
         i = est["educativo"]
         escenas, caption = contenido.educativo(i)
