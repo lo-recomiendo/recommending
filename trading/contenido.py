@@ -119,7 +119,10 @@ def indice_tema(i):
 def educativo(indice):
     titulo, pasos, intro = TEMAS[indice_tema(indice)]
     escenas = [Titulo(titulo.replace("¿", "").replace("?", "") + ".", titulo=titulo, sub=NOMBRE)]
-    escenas += [Texto(v, cuerpo=t) for v, t in pasos]
+    from graficos import Grafico
+    graf = GRAFICOS.get(titulo, {})
+    escenas += [Grafico(v, cuerpo=t, tipo=graf[k]) if k in graf else Texto(v, cuerpo=t)
+                for k, (v, t) in enumerate(pasos)]
     escenas += [CTA(f"Encuéntrala en Axi Copy Trading como {NOMBRE}. Link en mi perfil."),
                 Aviso("Es de alto riesgo. Resultados pasados no garantizan resultados futuros.")]
     caption = f"{titulo}\n\n{intro}\n\n👉 Cómo copiar {NOMBRE} en Axi: link en mi perfil\n{TELEGRAM}\n\n{AVISO_TXT}\n\n{HASHTAGS}"
@@ -445,3 +448,21 @@ _faltan = [t for t in _ORDEN if t not in _todos]
 assert not _faltan, _faltan
 # índices 0 y 1 ya se publicaron ("¿Qué es el copy trading?"); el plan empieza en el índice 2
 TEMAS[:] = [_todos["¿Qué es el copy trading?"]] * 2 + [_todos[t] for t in _ORDEN]
+
+
+# Qué paso de cada tema lleva gráfico de ejemplo (número de paso: tipo de gráfico)
+GRAFICOS = {
+    "¿Qué es el trading?": {1: "compra", 2: "venta"},
+    "¿Qué es el XAUUSD?": {1: "compra"},
+    "Cómo opera el bot": {0: "rango", 1: "breakout_up", 2: "breakout_down", 3: "falso"},
+    "No opera todos los días": {1: "breakout_up", 2: "sin_senal"},
+    "Sin rejilla ni martingala": {0: "rejilla", 1: "martingala"},
+    "Comprar y vender": {0: "compra", 1: "venta"},
+    "¿Qué es el stop loss?": {0: "stoploss"},
+    "¿Qué es el take profit?": {0: "takeprofit"},
+    "¿Qué es el drawdown?": {0: "drawdown"},
+    "Ganancia vs. riesgo": {1: "drawdown"},
+    "Las semanas malas también cuentan": {0: "drawdown"},
+    "Noticias y oro": {1: "noticia"},
+    "¿Qué es un breakout?": {0: "rango", 1: "breakout_up", 2: "falso"},
+}
