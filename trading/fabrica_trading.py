@@ -71,7 +71,7 @@ def generar(tipo, stats=None):
     else:
         i = est["educativo"]
         escenas, caption = contenido.educativo(i)
-        nombre = f"{hoy}-tema{i % len(contenido.TEMAS) + 1}"
+        nombre = f"{hoy}-tema{contenido.indice_tema(i) + 1}"
         est["educativo"] = i + 1
     reel = CARPETA / f"{nombre}.mp4"
     print(f"Generando {reel.name} ...")

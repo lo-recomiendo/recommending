@@ -111,8 +111,13 @@ TEMAS = [
 ]
 
 
+def indice_tema(i):
+    """Después de la primera vuelta se salta la copia duplicada del índice 0."""
+    return i if i < len(TEMAS) else 1 + (i - 1) % (len(TEMAS) - 1)
+
+
 def educativo(indice):
-    titulo, pasos, intro = TEMAS[indice % len(TEMAS)]
+    titulo, pasos, intro = TEMAS[indice_tema(indice)]
     escenas = [Titulo(titulo.replace("¿", "").replace("?", "") + ".", titulo=titulo, sub=NOMBRE)]
     escenas += [Texto(v, cuerpo=t) for v, t in pasos]
     escenas += [CTA(f"Encuéntrala en Axi Copy Trading como {NOMBRE}. Link en mi perfil."),
@@ -350,3 +355,93 @@ def _intercalar(a, b):
 
 
 TEMAS[:] = _intercalar(TEMAS, CONTROL)
+
+# ---------- trading desde cero + cómo opera el bot ----------
+BASICOS = [
+    ("¿Qué es el trading?",
+     [("Hacer trading es comprar y vender un activo para ganar con la diferencia de precio.",
+       "Comprar y vender para ganar con la diferencia de precio"),
+      ("Si compras y el precio sube, ganas. Si baja, pierdes.", "Compras y sube: ganas. Baja: pierdes"),
+      ("También puedes vender primero y ganar si el precio baja.", "También puedes ganar si el precio baja")],
+     "Trading explicado para quien empieza de cero."),
+    ("Cómo opera el bot",
+     [("El bot busca momentos en que el oro se queda quieto, dentro de un rango estrecho.",
+       "Busca cuando el oro está quieto, en un rango"),
+      ("Cuando el precio rompe ese rango con fuerza, entra en esa dirección. Eso es un breakout.",
+       "Si rompe el rango con fuerza, entra a favor: breakout"),
+      ("Ejemplo: si rompe el techo del rango, compra. Si rompe el piso, vende.",
+       "Rompe el techo: compra. Rompe el piso: vende"),
+      ("Si la ruptura es falsa, la operación se cierra con pérdida. Por eso no todas ganan.",
+       "Ruptura falsa = operación perdedora. No todas ganan")],
+     "La estrategia de AT Algo Gold Breakout explicada con un ejemplo."),
+    ("No opera todos los días",
+     [("El bot no opera por operar.", "El bot no opera por operar"),
+      ("Solo entra cuando el mercado da la señal de ruptura.", "Solo entra cuando el mercado da la señal"),
+      ("Hay días, y hasta semanas, sin operaciones. Y eso es normal.", "Días o semanas sin operar es normal")],
+     "Menos operaciones no significa que algo ande mal: significa esperar la señal."),
+    ("Sin rejilla ni martingala",
+     [("Una rejilla abre muchas operaciones contra el precio, esperando que regrese.",
+       "Rejilla: muchas operaciones contra el precio esperando que regrese"),
+      ("La martingala duplica el tamaño después de cada pérdida.", "Martingala: duplica el tamaño tras cada pérdida"),
+      ("Las dos pueden verse perfectas meses… y quemar la cuenta en un día. Este bot no usa ninguna.",
+       "Parecen perfectas… hasta que queman la cuenta. Este bot no usa ninguna")],
+     "Desconfía de las curvas perfectas: muchas esconden una rejilla o una martingala."),
+    ("Comprar y vender",
+     [("Comprar, o ir en largo, es ganar si el precio sube.", "Compra (largo): ganas si sube"),
+      ("Vender, o ir en corto, es ganar si el precio baja.", "Venta (corto): ganas si baja"),
+      ("El bot hace las dos, según hacia dónde rompa el oro.", "El bot hace las dos, según hacia dónde rompa")],
+     "Largo y corto, sin complicaciones."),
+    ("¿Qué es un lote?",
+     [("El lote es el tamaño de una operación.", "El lote es el tamaño de la operación"),
+      ("En oro, un lote estándar equivale a cien onzas.", "Oro: 1 lote estándar = 100 onzas"),
+      ("Al copiar, la app ajusta el tamaño según el dinero que asignaste.", "Al copiar, el tamaño se ajusta a tu dinero")],
+     "Por qué tu copia no abre el mismo tamaño que la cuenta original."),
+    ("¿Qué es el take profit?",
+     [("El take profit cierra la operación cuando llega a una ganancia definida.",
+       "Cierra la operación al llegar a la ganancia definida"),
+      ("Junto con el stop loss, define cuánto se puede ganar o perder.", "Con el stop loss, define ganancia y pérdida"),
+      ("Así cada operación tiene un plan desde que se abre.", "Cada operación tiene un plan desde el inicio")],
+     "La otra mitad de cada operación."),
+    ("Margen y margin call",
+     [("El margen es el dinero que el broker reserva para mantener una operación abierta.",
+       "Margen: dinero reservado para mantener la operación"),
+      ("Si las pérdidas se comen ese margen, el broker cierra operaciones solo.",
+       "Si las pérdidas se lo comen, el broker cierra solo"),
+      ("Por eso no conviene copiar con todo tu saldo.", "Por eso no copies con todo tu saldo")],
+     "Lo que pasa cuando una cuenta se queda sin margen."),
+    ("Copia proporcional",
+     [("Tu copia sigue las operaciones en proporción al dinero que asignaste.",
+       "Tu copia sigue las operaciones en proporción"),
+      ("Si la cuenta original gana o pierde un tres por ciento, tu copia se mueve parecido.",
+       "Si la original se mueve 3 %, tu copia se mueve parecido"),
+      ("Puede haber pequeñas diferencias por el precio de entrada y el tamaño mínimo de lote.",
+       "Puede haber pequeñas diferencias de precio y tamaño")],
+     "Por qué tu resultado se parece, pero no es idéntico, al de la cuenta original."),
+    ("Horarios del oro",
+     [("El oro se negocia casi las veinticuatro horas, de lunes a viernes.", "Casi 24 horas, de lunes a viernes"),
+      ("Se mueve más cuando abren Londres y Nueva York.", "Más movimiento con Londres y Nueva York"),
+      ("Los fines de semana el mercado está cerrado.", "Fines de semana: cerrado")],
+     "Cuándo se mueve el oro y cuándo descansa."),
+]
+
+
+def _por_titulo(lista):
+    return {t[0]: t for t in lista}
+
+
+_todos = _por_titulo(TEMAS + BASICOS)
+_ORDEN = [
+    "¿Qué es el trading?", "Tu cuenta, a tu nombre", "¿Qué es el XAUUSD?", "Cómo opera el bot",
+    "No opera todos los días", "Sin rejilla ni martingala", "Tú decides cuánto", "Comprar y vender",
+    "¿Qué es un lote?", "Paras cuando quieras", "¿Qué es el stop loss?", "¿Qué es el take profit?",
+    "¿Qué es el apalancamiento?", "Margen y margin call", "Retiros: los haces tú", "¿Qué es el drawdown?",
+    "Copia proporcional", "¿Qué copio exactamente?", "¿Qué es el spread?", "Horarios del oro",
+    "Noticias y oro", "La comisión, clara", "¿Por qué un bot?", "Ganancia vs. riesgo", "Interés compuesto",
+    "Cómo elegir a quién copiar", "¿Axi es un broker regulado?", "Cuánto asignar", "Las semanas malas también cuentan",
+    "Paciencia", "Emociones", "Riesgo primero", "Los resultados son públicos", "Cómo copiar en Axi",
+    "La app Axi Copy Trading", "Por qué no prometo ganancias", "¿Por qué oro?",
+]
+_faltan = [t for t in _ORDEN if t not in _todos]
+assert not _faltan, _faltan
+# índices 0 y 1 ya se publicaron ("¿Qué es el copy trading?"); el plan empieza en el índice 2
+TEMAS[:] = [_todos["¿Qué es el copy trading?"]] * 2 + [_todos[t] for t in _ORDEN]
