@@ -123,9 +123,15 @@ def educativo(indice):
     graf = GRAFICOS.get(titulo, {})
     escenas += [Grafico(v, cuerpo=t, tipo=graf[k]) if k in graf else Texto(v, cuerpo=t)
                 for k, (v, t) in enumerate(pasos)]
-    escenas += [CTA(f"Encuéntrala en Axi Copy Trading como {NOMBRE}. Link en mi perfil."),
+    siguiente = TEMAS[indice_tema(indice + 1)][0]
+    from render import CTAEdu
+    escenas += [CTAEdu(f"Mañana aprendes: {siguiente.replace('¿', '').replace('?', '')}. Y si quieres que el bot "
+                       f"opere por ti, abre tu cuenta en Axi con el link de mi perfil.", siguiente=siguiente),
                 Aviso("Es de alto riesgo. Resultados pasados no garantizan resultados futuros.")]
-    caption = f"{titulo}\n\n{intro}\n\n👉 Cómo copiar {NOMBRE} en Axi: link en mi perfil\n{TELEGRAM}\n\n{AVISO_TXT}\n\n{HASHTAGS}"
+    caption = (f"📚 {titulo}\n\n{intro}\n\n🔜 Mañana: {siguiente}\n"
+               f"Sígueme para aprender trading y copy trading desde cero.\n\n"
+               f"🤖 ¿Quieres que el bot opere por ti? Abre tu cuenta en Axi y copia {NOMBRE}: link en mi perfil\n"
+               f"{TELEGRAM}\n\n{AVISO_TXT}\n\n#aprendetrading #tradingparaprincipiantes {HASHTAGS}")
     return escenas, caption
 
 

@@ -272,3 +272,20 @@ def crear(escenas, salida):
         p.unlink()
     tmp.rmdir()
     return salida
+
+
+class CTAEdu(Escena):
+    """Cierre de los reels educativos: primero seguir aprendiendo, luego copiar con el link."""
+
+    def estatica(self):
+        im = _lienzo()
+        d = ImageDraw.Draw(im)
+        y = _centrado(d, ["Mañana aprendes:"], 560, F(48, False), GRIS)
+        y = _centrado(d, _envolver(self.kw["siguiente"], 20), y + 10, F(66), ORO) + 70
+        y = _centrado(d, _envolver("¿Quieres que el bot opere por ti? Abre tu cuenta en Axi y copia "
+                                   f"“{NOMBRE}”", 30), y, F(42, False), BLANCO, 1.3)
+        txt, f = "LINK EN MI PERFIL ↑", F(60)
+        w = d.textlength(txt, font=f)
+        d.rounded_rectangle(((W - w) / 2 - 46, y + 50, (W + w) / 2 + 46, y + 162), 56, fill=ORO)
+        d.text((W / 2, y + 106), txt, font=f, fill="#0E1420", anchor="mm")
+        return im
