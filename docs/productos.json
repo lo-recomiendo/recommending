@@ -1,5 +1,41 @@
 [
  {
+  "asin": "B07YP2VH4B",
+  "nombre": "KitchenAid Classic Multifunction Can Opener and Bottle",
+  "beneficios": [
+   "Equipped with a durable, razor sharp stainless steel cutting wheel, this can",
+   "The oversized, easy to turn knob offers a secure grip, allowing you",
+   "Designed with oversized, ergonomic handles that provide a comfortable and secure grip"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/71jElwbrsAL._AC_SL1500_.jpg",
+  "link": "https://www.amazon.com/dp/B07YP2VH4B?tag=recommending03-20",
+  "fecha": "2026-12-15"
+ },
+ {
+  "asin": "B08C7YS3YW",
+  "nombre": "Frost Buddy Universal Buddy Insulated Can Cooler",
+  "beneficios": [
+   "Universal Buddy holds 12 oz standard cans, slim cans, 16 oz cans",
+   "Double-wall vacuum-insulated stainless steel keeps your drink up to 20x colder for",
+   "Our patented lid and internal design twist your can or bottle into"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/71K2BRefmoL._AC_SL1500_.jpg",
+  "link": "https://www.amazon.com/dp/B08C7YS3YW?tag=recommending03-20",
+  "fecha": "2026-12-15"
+ },
+ {
+  "asin": "B0CP9YB3Q4",
+  "nombre": "STANLEY Quencher H2.0 Tumbler with Handle",
+  "beneficios": [
+   "Whichever way your day flows, the H2.0 FlowState tumbler keeps you refreshed",
+   "a straw opening designed to resist splashes with a seal that holds",
+   "Constructed of 90% recycled BPA free stainless steel for sustainable sipping, the"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/51R9+pp918L._AC_SL1500_.jpg",
+  "link": "https://www.amazon.com/dp/B0CP9YB3Q4?tag=recommending03-20",
+  "fecha": "2026-12-15"
+ },
+ {
   "asin": "B0GN96ZH2F",
   "nombre": "HydroJug Ease2o 32oz Insulated Water Bottle",
   "beneficios": [
