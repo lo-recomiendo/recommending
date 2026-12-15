@@ -434,14 +434,57 @@ BASICOS = [
 ]
 
 
+ALGO = [
+    ("¿Qué es el trading algorítmico?",
+     [("El trading algorítmico es operar con un programa que sigue reglas escritas de antemano.",
+       "Operar con un programa que sigue reglas fijas"),
+      ("Las reglas dicen cuándo entrar, cuándo salir y cuánto arriesgar.", "Cuándo entrar, cuándo salir, cuánto arriesgar"),
+      ("La computadora las ejecuta sola, sin que nadie tenga que mirar la pantalla.",
+       "La computadora las ejecuta sola")],
+     "Así funciona AT Algo Gold Breakout: reglas claras, ejecutadas por un programa."),
+    ("Algorítmico vs. manual",
+     [("Un trader manual se cansa, duda y a veces actúa por miedo o por ambición.",
+       "Manual: cansancio, dudas, miedo y ambición"),
+      ("Un algoritmo aplica las mismas reglas siempre, de día y de noche.", "Algoritmo: las mismas reglas, siempre"),
+      ("Además reacciona en milisegundos y no se salta su plan.", "Reacciona en milisegundos y no se salta el plan")],
+     "Las ventajas de dejar que un algoritmo ejecute el plan."),
+    ("Lo que un bot NO hace",
+     [("Un bot no adivina el futuro ni gana siempre.", "No adivina el futuro ni gana siempre"),
+      ("Si el mercado cambia, sus reglas pueden dejar de funcionar por un tiempo.",
+       "Si el mercado cambia, puede rendir peor"),
+      ("Por eso importa ver sus resultados reales y su caída máxima.", "Por eso mira resultados reales y caída máxima")],
+     "Algorítmico no significa sin riesgo."),
+    ("Cómo nace un bot",
+     [("Primero se define una idea, por ejemplo: comprar cuando el oro rompe un rango.",
+       "1. Una idea: entrar cuando el oro rompe un rango"),
+      ("Luego se convierte en reglas exactas y se programa.", "2. Se convierte en reglas y se programa"),
+      ("Se prueba con datos del pasado, y después en una cuenta real con resultados públicos.",
+       "3. Se prueba con el pasado y luego en real")],
+     "El camino de una idea a un bot operando."),
+    ("¿Qué es un backtest?",
+     [("Un backtest es probar las reglas del bot con precios del pasado.", "Probar el bot con precios del pasado"),
+      ("Sirve para ver cómo se habría comportado, con ganancias y caídas.", "Ver cómo se habría comportado"),
+      ("Pero el pasado no garantiza el futuro: por eso también se mide en real.",
+       "El pasado no garantiza el futuro: se mide en real")],
+     "La prueba que se hace antes de arriesgar dinero real."),
+    ("El bot nunca duerme",
+     [("El bot corre en un servidor encendido las veinticuatro horas.", "Corre en un servidor 24 horas"),
+      ("Así no se pierde una señal aunque sea de madrugada.", "No pierde señales de madrugada"),
+      ("Y tú no tienes que estar pendiente del gráfico.", "Tú no tienes que mirar el gráfico")],
+     "Por qué un algoritmo puede vigilar el mercado mejor que una persona."),
+]
+
+
 def _por_titulo(lista):
     return {t[0]: t for t in lista}
 
 
-_todos = _por_titulo(TEMAS + BASICOS)
+_todos = _por_titulo(TEMAS + BASICOS + ALGO)
 _ORDEN = [
-    "¿Qué es el trading?", "Tu cuenta, a tu nombre", "¿Qué es el XAUUSD?", "Cómo opera el bot",
-    "No opera todos los días", "Sin rejilla ni martingala", "Tú decides cuánto", "Comprar y vender",
+    "¿Qué es el trading?", "¿Qué es el trading algorítmico?", "Tu cuenta, a tu nombre", "Algorítmico vs. manual",
+    "¿Qué es el XAUUSD?", "Cómo opera el bot", "No opera todos los días", "Sin rejilla ni martingala",
+    "Tú decides cuánto", "Lo que un bot NO hace", "Comprar y vender", "Cómo nace un bot", "¿Qué es un backtest?",
+    "El bot nunca duerme",
     "¿Qué es un lote?", "Paras cuando quieras", "¿Qué es el stop loss?", "¿Qué es el take profit?",
     "¿Qué es el apalancamiento?", "Margen y margin call", "Retiros: los haces tú", "¿Qué es el drawdown?",
     "Copia proporcional", "¿Qué copio exactamente?", "¿Qué es el spread?", "Horarios del oro",
