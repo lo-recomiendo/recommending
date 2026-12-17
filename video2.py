@@ -141,6 +141,36 @@ def fondo_foto(img_path, segundos):
         yield cv2.warpAffine(base, M, (W, H), borderMode=cv2.BORDER_REFLECT)
 
 
+def fondo_kb(img_path, segundos, acercar=True):
+    """Foto del producto en uso a pantalla completa, con zoom lento (efecto Ken Burns)."""
+    base = np.ascontiguousarray(np.asarray(ImageOps.fit(Image.open(img_path).convert("RGB"), (W, H))))
+    n = int(round(segundos * FPS))
+    for i in range(n):
+        z = 1.0 + 0.12 * (i / max(1, n) if acercar else 1 - i / max(1, n))
+        M = cv2.getRotationMatrix2D((W / 2, H * 0.45), 0, z)
+        yield cv2.warpAffine(base, M, (W, H), borderMode=cv2.BORDER_REFLECT)
+
+
+def fondo_estudio(prep, segundos):
+    """Fondo de estudio liso con el color del producto y una luz suave que se mueve."""
+    rgba = prep[0]
+    m = rgba[:, :, 3] > 128
+    col = rgba[:, :, :3][m].mean(axis=0) if m.any() else np.array([60, 90, 110])
+    col = np.clip(col * 0.55 + np.array([40, 40, 45]), 25, 170)
+    yy = np.linspace(0, 1, H, dtype=np.float32)[:, None, None]
+    grad = (col[None, None, :] * (1.15 - 0.75 * yy)).astype(np.float32)
+    base = np.broadcast_to(grad, (H, W, 3)).astype(np.uint8)
+    luz = np.zeros((H // 4, W // 4), np.uint8)
+    cv2.circle(luz, (W // 8, H // 8), W // 5, 70, -1)
+    luz = cv2.GaussianBlur(luz, (0, 0), 25)
+    n = int(round(segundos * FPS))
+    for i in range(n):
+        dx = int(60 * np.sin(i / FPS * 0.8))
+        M = np.float32([[4, 0, dx], [0, 4, -H * 0.12]])
+        l = cv2.warpAffine(luz, M, (W, H))
+        yield cv2.add(base, cv2.merge([l, l, l]))
+
+
 # ---------- producto recortado ----------
 def completo(img_path):
     """True si el producto no toca los bordes (todo el borde de la foto es blanco = se ve entero)."""
@@ -351,12 +381,15 @@ def crear_reel_pro(segmentos, imagenes, salida, voz_id, aviso, nombre_producto, 
         voces.append(a)
         durs.append(_duracion(a) + (0.35 if i < len(segmentos) - 1 else 0.9))
 
-    # 2) fondos: problema (hook), cocina (producto), resultado (cierre)
-    v_problema = broll(q_problema, semilla, categoria=cat)
-    v_resultado = broll(q_resultado, semilla + "r", categoria=cat)
+    # 2) fondos: fotos del producto en uso (las que no tienen fondo blanco) y estudio liso.
+    #    El video de stock solo se usa si BROLL=1, porque a veces no tiene que ver con el producto.
     enteras = [im for im in imagenes if completo(im)]
+    en_uso = [im for im in imagenes if im not in enteras]
     cut = [preparar(*recorte(im)) for im in (enteras or imagenes)]
     aviso_rgba = recortar_capa(capa_aviso(aviso))
+    usar_broll = os.getenv("BROLL", "0") == "1"
+    v_problema = broll(q_problema, semilla, categoria=cat) if usar_broll else None
+    v_resultado = broll(q_resultado, semilla + "r", categoria=cat) if usar_broll else None
 
     # 3) render
     video = tmp / "video.mp4"
@@ -371,16 +404,25 @@ def crear_reel_pro(segmentos, imagenes, salida, voz_id, aviso, nombre_producto, 
         tiempos.append(t_acum)
         t_acum += dur
         n = int(round(dur * FPS))
+        prep = cut[k % len(cut)]
+        # modo "foto": foto en uso a pantalla completa; modo "producto": recorte sobre estudio/video
         if k == 0:
-            fuente = cuadros_video(v_problema, dur) if v_problema else fondo_foto(imagenes[0], dur)
+            modo = "foto" if (en_uso or v_problema) else "producto"
+            fuente = (cuadros_video(v_problema, dur) if v_problema else
+                      fondo_kb(en_uso[0], dur) if en_uso else fondo_estudio(prep, dur))
         elif k == ultimo:
-            fuente = cuadros_video(v_resultado, dur) if v_resultado else fondo_foto(imagenes[0], dur)
+            modo = "producto"
+            fuente = cuadros_video(v_resultado, dur) if v_resultado else fondo_estudio(prep, dur)
+        elif k % 2 == 0 and len(en_uso) > 1:
+            modo = "foto"
+            fuente = fondo_kb(en_uso[(k // 2) % len(en_uso)], dur, acercar=False)
         else:
+            modo = "producto"
             base = v_problema or v_resultado
-            fuente = cuadros_video(base, dur) if base else fondo_foto(imagenes[k % len(imagenes)], dur)
+            fuente = cuadros_video(base, dur) if base else fondo_estudio(prep, dur)
         palabras_txt = [p[2] for p in pal] or texto.split()
         cache_sub = {}
-        rgba = cut[k % len(cut)]
+        rgba = prep
         ult_fr = None
         for f in range(n):
             t = f / FPS
@@ -389,14 +431,16 @@ def crear_reel_pro(segmentos, imagenes, salida, voz_id, aviso, nombre_producto, 
                 ult_fr = fr
             except StopIteration:
                 fr = (ult_fr if ult_fr is not None else np.zeros((H, W, 3), np.uint8)).copy()
-            if k == 0:  # oscurece un poco el video del problema para leer el gancho
-                fr = cv2.convertScaleAbs(fr, alpha=0.78)
+            if modo == "foto":  # oscurece un poco para leer el texto
+                fr = cv2.convertScaleAbs(fr, alpha=0.8)
             elif k == ultimo:
-                fr = cv2.convertScaleAbs(fr, alpha=0.72)
+                if v_resultado:
+                    fr = cv2.convertScaleAbs(fr, alpha=0.72)
                 pegar(fr, rgba, W / 2, H * 0.44, 0.85 + 0.03 * np.sin(t * 2), 0)
             else:  # producto protagonista: entra con rebote, flota y gira suave
-                peq = cv2.GaussianBlur(cv2.resize(fr, (W // 4, H // 4)), (0, 0), 3)
-                fr = cv2.convertScaleAbs(cv2.resize(peq, (W, H)), alpha=0.55)
+                if v_problema or v_resultado:
+                    peq = cv2.GaussianBlur(cv2.resize(fr, (W // 4, H // 4)), (0, 0), 3)
+                    fr = cv2.convertScaleAbs(cv2.resize(peq, (W, H)), alpha=0.55)
                 pop = min(1.0, t / 0.35)
                 esc = (0.6 + 0.4 * (1 - (1 - pop) ** 3)) * (1.0 + 0.04 * np.sin(t * 1.8))
                 ang = 3.0 * np.sin(t * 1.3) * (1 if k % 2 else -1)
