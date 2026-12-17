@@ -143,10 +143,16 @@ def fondo_foto(img_path, segundos):
 
 def fondo_kb(img_path, segundos, acercar=True):
     """Foto del producto en uso a pantalla completa, con zoom lento (efecto Ken Burns)."""
-    base = np.ascontiguousarray(np.asarray(ImageOps.fit(Image.open(img_path).convert("RGB"), (W, H))))
+    im = Image.open(img_path).convert("RGB")
+    # la foto entera (sin cortar los lados) sobre una copia desenfocada de ella misma
+    fondo = ImageOps.fit(im, (W // 4, H // 4)).filter(ImageFilter.GaussianBlur(8)).resize((W, H))
+    fondo = Image.fromarray(cv2.convertScaleAbs(np.asarray(fondo), alpha=0.6))
+    foto = ImageOps.contain(im, (W - 40, int(H * 0.62)))
+    fondo.paste(foto, ((W - foto.width) // 2, int(H * 0.40) - foto.height // 2))
+    base = np.ascontiguousarray(np.asarray(fondo))
     n = int(round(segundos * FPS))
     for i in range(n):
-        z = 1.0 + 0.12 * (i / max(1, n) if acercar else 1 - i / max(1, n))
+        z = 1.0 + 0.06 * (i / max(1, n) if acercar else 1 - i / max(1, n))
         M = cv2.getRotationMatrix2D((W / 2, H * 0.45), 0, z)
         yield cv2.warpAffine(base, M, (W, H), borderMode=cv2.BORDER_REFLECT)
 
