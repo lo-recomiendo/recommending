@@ -47,7 +47,40 @@ def consultas(nombre):
 
 
 def broll(consulta, semilla, minimo=4.0):
-    """Descarga (y guarda en caché) un video vertical de Pexels para la consulta. None si no se puede."""
+    """Video de stock para la consulta: prueba Pexels y luego Pixabay. None si no hay clave o falla."""
+    return _pexels(consulta, semilla, minimo) or _pixabay(consulta, semilla, minimo)
+
+
+def _pixabay(consulta, semilla, minimo):
+    clave = os.getenv("PIXABAY_API_KEY", "").strip()
+    if not clave:
+        return None
+    CACHE.mkdir(parents=True, exist_ok=True)
+    try:
+        r = requests.get("https://pixabay.com/api/videos/", timeout=30,
+                         params={"key": clave, "q": consulta, "per_page": 20, "safesearch": "true"})
+        r.raise_for_status()
+        hits = [h for h in r.json().get("hits", []) if h.get("duration", 0) >= minimo]
+        if not hits:
+            return None
+        # prefiere los verticales; si no hay, uno horizontal se recorta al centro
+        vert = [h for h in hits if (h["videos"].get("medium") or {}).get("height", 0) > (h["videos"].get("medium") or {}).get("width", 1)]
+        lista = vert or hits
+        h = lista[int(hashlib.md5(semilla.encode()).hexdigest(), 16) % len(lista)]
+        v = next((h["videos"][k] for k in ("large", "medium", "small") if h["videos"].get(k, {}).get("url")), None)
+        if not v:
+            return None
+        ruta = CACHE / f"pb{h['id']}_{v.get('height', 0)}.mp4"
+        if not ruta.exists():
+            ruta.write_bytes(requests.get(v["url"], timeout=120).content)
+        print(f"  · B-roll Pixabay: '{consulta}' → video {h['id']}")
+        return ruta
+    except Exception as e:  # noqa: BLE001
+        print(f"  ! Pixabay falló ({e})")
+        return None
+
+
+def _pexels(consulta, semilla, minimo):
     clave = os.getenv("PEXELS_API_KEY", "").strip()
     if not clave:
         return None
@@ -71,7 +104,7 @@ def broll(consulta, semilla, minimo=4.0):
         print(f"  · B-roll Pexels: '{consulta}' → video {v['id']} ({v.get('user', {}).get('name', '')})")
         return ruta
     except Exception as e:  # noqa: BLE001
-        print(f"  ! Pexels falló ({e}); uso fondo animado")
+        print(f"  ! Pexels falló ({e})")
         return None
 
 

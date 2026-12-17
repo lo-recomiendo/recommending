@@ -27,6 +27,7 @@ jobs:
       REELS_POR_DIA: ${{ vars.REELS_POR_DIA || '3' }}
       REELS_PRO: ${{ vars.REELS_PRO || '0' }}
       PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
