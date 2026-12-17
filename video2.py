@@ -147,8 +147,8 @@ def fondo_kb(img_path, segundos, acercar=True):
     # la foto entera (sin cortar los lados) sobre una copia desenfocada de ella misma
     fondo = ImageOps.fit(im, (W // 4, H // 4)).filter(ImageFilter.GaussianBlur(8)).resize((W, H))
     fondo = Image.fromarray(cv2.convertScaleAbs(np.asarray(fondo), alpha=0.6))
-    foto = ImageOps.contain(im, (W - 40, int(H * 0.62)))
-    fondo.paste(foto, ((W - foto.width) // 2, int(H * 0.40) - foto.height // 2))
+    foto = ImageOps.contain(im, (W - 40, int(H * 0.52)))
+    fondo.paste(foto, ((W - foto.width) // 2, int(H * 0.46) - foto.height // 2))
     base = np.ascontiguousarray(np.asarray(fondo))
     n = int(round(segundos * FPS))
     for i in range(n):
@@ -324,7 +324,7 @@ def capa_subtitulo(palabras_txt, activa, grande=False):
     if actual:
         lineas.append(actual)
     alto = int(f.size * 1.22)
-    y = int(H * (0.22 if grande else 0.78)) - len(lineas) * alto // 2
+    y = int(H * (0.115 if grande else 0.78)) - len(lineas) * alto // 2
     esp = d.textlength(" ", font=f)
     for ln in lineas:
         ancho = sum(d.textlength(palabras_txt[i], font=f) for i in ln) + esp * (len(ln) - 1)
