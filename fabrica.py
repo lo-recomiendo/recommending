@@ -110,17 +110,45 @@ def fabricar(p, idioma, voz_id):
     nombre = re.sub(r"[^A-Za-z0-9_-]+", "_", f"{p['asin']}_{p['nombre']}")[:60]
     salida = AQUI / "salida" / f"{nombre}.mp4"
     aviso = "#ad · Link de afiliado" if idioma == "es" else "#ad · Affiliate link"
-    video.crear_reel(g["segmentos"], imgs, salida, voz_id, aviso, os.getenv("MUSICA") or None)
+    if os.getenv("REELS_PRO", "0") == "1":
+        try:
+            import video2
+            video2.crear_reel_pro(g["segmentos"], imgs, salida, voz_id, aviso, p["nombre"], os.getenv("MUSICA") or None)
+        except Exception as e:  # noqa: BLE001  si algo falla, el reel clásico sale igual
+            print(f"  ! reel pro falló ({e}); uso el clásico", flush=True)
+            video.crear_reel(g["segmentos"], imgs, salida, voz_id, aviso, os.getenv("MUSICA") or None)
+    else:
+        video.crear_reel(g["segmentos"], imgs, salida, voz_id, aviso, os.getenv("MUSICA") or None)
     (salida.with_suffix(".txt")).write_text(g["caption_final"], encoding="utf-8")
     return salida, g
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("accion", choices=["cuentas", "buscar", "crear", "publicar", "auto"])
+    ap.add_argument("accion", choices=["cuentas", "buscar", "crear", "publicar", "auto", "muestra"])
     ap.add_argument("--ahora", action="store_true", help="publicar ya, sin programar")
     ap.add_argument("--max", type=int, default=int(os.getenv("REELS_POR_DIA", "3")), help="máximo de reels por corrida")
     a = ap.parse_args()
+
+    if a.accion == "muestra":  # reel + historia de prueba con el último producto, sin publicar nada
+        import shutil
+        import video2
+        p = dict(productos()[-1])
+        img = AQUI / "assets" / "productos" / f"{p['asin']}_muestra.jpg"
+        img.parent.mkdir(parents=True, exist_ok=True)
+        tendencias._bajar(p["imagen_url"], img)
+        p["imagenes"] = img.relative_to(AQUI).as_posix()
+        idioma = os.getenv("IDIOMA_MUESTRA", "en")
+        voz = os.getenv("VOZ_ES", "es-US-PalomaNeural") if idioma == "es" else os.getenv("VOZ_EN", "en-US-AriaNeural")
+        os.environ["REELS_PRO"] = "1"
+        (AQUI / "salida").mkdir(exist_ok=True)
+        ruta, g = fabricar(p, idioma, voz)
+        d = AQUI / "docs" / "muestra"
+        d.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ruta, d / f"reel-{idioma}.mp4")
+        video2.crear_historia_pro(ruta, d / f"historia-{idioma}.mp4", "LINK EN MI PERFIL ↑" if idioma == "es" else "LINK IN BIO ↑")
+        print(f"✓ muestra lista: docs/muestra/reel-{idioma}.mp4 ({p['nombre']})")
+        return
 
     if a.accion == "cuentas":
         for c in zernio.cuentas():
@@ -178,7 +206,12 @@ def main():
             if os.getenv("ZERNIO_INSTAGRAM_ID") and os.getenv("HISTORIAS", "1") == "1":
                 try:  # la historia sale 5 min después del reel; si falla, el reel sigue igual
                     texto = "LINK EN MI PERFIL ↑" if idioma == "es" else "LINK IN BIO ↑"
-                    hist = video.crear_historia(ruta, ruta.with_name(ruta.stem + "_historia.mp4"), texto)
+                    destino = ruta.with_name(ruta.stem + "_historia.mp4")
+                    if ruta.with_suffix(".json").exists():
+                        import video2
+                        hist = video2.crear_historia_pro(ruta, destino, texto)
+                    else:
+                        hist = video.crear_historia(ruta, destino, texto)
                     cuando_h = (datetime.fromisoformat(cuando) + timedelta(minutes=5)).isoformat() if cuando else None
                     rh = zernio.publicar_historia(zernio.subir_video(hist), cuando_h)
                     hp = AQUI / "salida" / "historias.csv"

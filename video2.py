@@ -1,0 +1,430 @@
+"""Reels "pro" gratis: video real de Pexels + producto recortado y animado + subtítulos palabra por palabra
++ efectos de sonido. Si no hay clave de Pexels o algo falla, usa un fondo animado hecho con la propia foto.
+
+    crear_reel_pro(segmentos, imagenes, salida, voz_id, aviso, nombre_producto)
+"""
+import asyncio
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import textwrap
+from pathlib import Path
+
+import cv2
+import numpy as np
+import requests
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
+
+from video import W, H, FPS, _duracion, _ff, _fuente
+
+AQUI = Path(__file__).parent
+CACHE = AQUI / "salida" / "broll"
+AMARILLO = (255, 225, 77)
+
+# Qué buscar en Pexels según el producto: (escena del problema, escena del resultado)
+ESCENAS = [
+    (r"chopper|slicer|dicer|spiral|knife|cutting board|peeler|grater", ("chopping vegetables", "fresh salad")),
+    (r"tumbler|bottle|cup|mug|jug|rambler|owala|stanley|yeti|hydro|flask", ("drinking water", "woman drinking water")),
+    (r"lunch|meal prep|bento", ("meal prep", "lunch break")),
+    (r"pantry|organi[sz]|storage|container|bin|rack|shelf|drawer|caddy|basket", ("messy kitchen", "organized pantry")),
+    (r"filter|purif", ("tap water", "glass of water")),
+    (r"pan|pot|skillet|cook|air fryer|instant", ("cooking dinner", "family dinner")),
+    (r"lotion|cream|serum|skin|body", ("skincare routine", "skincare")),
+]
+GENERAL = ("busy kitchen", "modern kitchen")
+
+
+# ---------- Pexels ----------
+def consultas(nombre):
+    n = nombre.lower()
+    for patron, q in ESCENAS:
+        if re.search(patron, n):
+            return q
+    return GENERAL
+
+
+def broll(consulta, semilla, minimo=4.0):
+    """Descarga (y guarda en caché) un video vertical de Pexels para la consulta. None si no se puede."""
+    clave = os.getenv("PEXELS_API_KEY", "").strip()
+    if not clave:
+        return None
+    CACHE.mkdir(parents=True, exist_ok=True)
+    try:
+        r = requests.get("https://api.pexels.com/videos/search", headers={"Authorization": clave}, timeout=30,
+                         params={"query": consulta, "orientation": "portrait", "size": "medium", "per_page": 15})
+        r.raise_for_status()
+        videos = [v for v in r.json().get("videos", []) if v.get("duration", 0) >= minimo]
+        if not videos:
+            return None
+        v = videos[int(hashlib.md5(semilla.encode()).hexdigest(), 16) % len(videos)]
+        archivos = [f for f in v.get("video_files", []) if f.get("height") and f.get("width")
+                    and f["height"] > f["width"] and f.get("file_type") == "video/mp4"]
+        if not archivos:
+            return None
+        f = min(archivos, key=lambda f: abs(f["height"] - 1920))
+        ruta = CACHE / f"{v['id']}_{f['height']}.mp4"
+        if not ruta.exists():
+            ruta.write_bytes(requests.get(f["link"], timeout=120).content)
+        print(f"  · B-roll Pexels: '{consulta}' → video {v['id']} ({v.get('user', {}).get('name', '')})")
+        return ruta
+    except Exception as e:  # noqa: BLE001
+        print(f"  ! Pexels falló ({e}); uso fondo animado")
+        return None
+
+
+def cuadros_video(ruta, segundos):
+    """Generador de cuadros RGB 1080x1920 de un video (se repite si es corto)."""
+    n = int(round(segundos * FPS))
+    p = subprocess.Popen(
+        ["ffmpeg", "-loglevel", "error", "-stream_loop", "-1", "-i", str(ruta), "-t", f"{segundos:.3f}",
+         "-vf", f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps={FPS}",
+         "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
+    tam = W * H * 3
+    ultimo = None
+    for _ in range(n):
+        b = p.stdout.read(tam)
+        if len(b) < tam:
+            break
+        ultimo = np.frombuffer(b, np.uint8).reshape(H, W, 3)
+        yield ultimo
+    p.stdout.close()
+    p.wait()
+
+
+def fondo_foto(img_path, segundos):
+    """Fondo animado hecho con la foto del producto (desenfocada y oscura, con zoom lento)."""
+    im = ImageOps.fit(Image.open(img_path).convert("RGB"), (W, H))
+    small = im.resize((W // 4, H // 4)).filter(ImageFilter.GaussianBlur(10)).resize((W, H))
+    base = (np.asarray(small).astype(np.float32) * 0.45).astype(np.uint8)
+    n = int(round(segundos * FPS))
+    for i in range(n):
+        z = 1.0 + 0.08 * i / max(1, n)
+        M = cv2.getRotationMatrix2D((W / 2, H / 2), 0, z)
+        yield cv2.warpAffine(base, M, (W, H), borderMode=cv2.BORDER_REFLECT)
+
+
+# ---------- producto recortado ----------
+def recorte(img_path, ancho=880):
+    """Quita el fondo blanco típico de Amazon. Si la foto no tiene fondo blanco, la hace tarjeta con bordes redondos."""
+    im = Image.open(img_path).convert("RGB")
+    im.thumbnail((ancho, int(H * 0.5)))
+    a = np.asarray(im)
+    blanco = (a.min(axis=2) > 232).astype(np.uint8)
+    h, w = blanco.shape
+    mascara = np.zeros((h + 2, w + 2), np.uint8)
+    relleno = blanco.copy()
+    for (x, y) in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1), (w // 2, 0), (w // 2, h - 1), (0, h // 2), (w - 1, h // 2)]:
+        if relleno[y, x] == 1:
+            cv2.floodFill(relleno, mascara, (x, y), 2)
+    fondo = relleno == 2
+    if fondo.mean() > 0.15:
+        alfa = np.where(fondo, 0, 255).astype(np.uint8)
+        alfa = cv2.GaussianBlur(alfa, (5, 5), 0)
+        rgba = np.dstack([a, alfa])
+        sombra = True
+    else:  # tarjeta
+        alfa = np.zeros((h, w), np.uint8)
+        cv2.rectangle(alfa, (0, 0), (w - 1, h - 1), 255, -1)
+        r = 36
+        for cx, cy in [(r, r), (w - r - 1, r), (r, h - r - 1), (w - r - 1, h - r - 1)]:
+            alfa[max(0, cy - r):cy + r + 1, max(0, cx - r):cx + r + 1] = 0
+            cv2.circle(alfa, (cx, cy), r, 255, -1)
+        alfa[r:h - r, :] = 255
+        alfa[:, r:w - r] = 255
+        rgba = np.dstack([a, alfa])
+        sombra = True
+    return rgba, sombra
+
+
+def preparar(rgba, sombra=True):
+    """Prepara el producto una sola vez: capa RGBA con margen y su sombra difuminada."""
+    pad = 60
+    r = cv2.copyMakeBorder(rgba, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0))
+    sh = None
+    if sombra:
+        a = r[:, :, 3]
+        small = cv2.resize(a, (a.shape[1] // 4, a.shape[0] // 4))
+        small = cv2.GaussianBlur(small, (0, 0), 5)
+        sh = cv2.resize(small, (a.shape[1], a.shape[0]))
+        sh = np.roll(sh, (22, 10), axis=(0, 1))
+        sh = (sh.astype(np.float32) * 0.55).astype(np.uint8)
+    return r, sh
+
+
+def _mezclar(roi, rgb, alfa8):
+    a = cv2.merge([alfa8, alfa8, alfa8])
+    inv = cv2.bitwise_not(a)
+    roi[:] = cv2.add(cv2.multiply(roi, inv, scale=1 / 255), cv2.multiply(rgb, a, scale=1 / 255))
+
+
+def pegar(fondo, prep, cx, cy, escala, angulo, opacidad=1.0):
+    """Pega el producto transformado sobre el cuadro (in place), trabajando solo en su recuadro."""
+    rgba, sh = prep
+    h, w = rgba.shape[:2]
+    M = cv2.getRotationMatrix2D((w / 2, h / 2), angulo, escala)
+    esq = np.array([[0, 0, 1], [w, 0, 1], [0, h, 1], [w, h, 1]], np.float32) @ M.T
+    x0 = int(max(0, np.floor(esq[:, 0].min() + cx - w / 2)))
+    y0 = int(max(0, np.floor(esq[:, 1].min() + cy - h / 2)))
+    x1 = int(min(W, np.ceil(esq[:, 0].max() + cx - w / 2)))
+    y1 = int(min(H, np.ceil(esq[:, 1].max() + cy - h / 2)))
+    if x1 <= x0 or y1 <= y0:
+        return
+    M[0, 2] += cx - w / 2 - x0
+    M[1, 2] += cy - h / 2 - y0
+    tam = (x1 - x0, y1 - y0)
+    capa = cv2.warpAffine(rgba, M, tam, flags=cv2.INTER_LINEAR, borderValue=(0, 0, 0, 0))
+    roi = fondo[y0:y1, x0:x1]
+    if sh is not None:
+        s = cv2.warpAffine(sh, M, tam, borderValue=0)
+        if opacidad < 1:
+            s = cv2.convertScaleAbs(s, alpha=opacidad)
+        _mezclar(roi, np.zeros_like(roi), s)
+    alfa = capa[:, :, 3]
+    if opacidad < 1:
+        alfa = cv2.convertScaleAbs(alfa, alpha=opacidad)
+    _mezclar(roi, np.ascontiguousarray(capa[:, :, :3]), alfa)
+
+
+# ---------- voz con tiempos por palabra ----------
+async def _voz_palabras(texto, voz_id, ruta):
+    import edge_tts
+    try:
+        com = edge_tts.Communicate(texto, voz_id, rate="+8%", boundary="WordBoundary")
+    except TypeError:
+        com = edge_tts.Communicate(texto, voz_id, rate="+8%")
+    palabras = []
+    with open(ruta, "wb") as f:
+        async for c in com.stream():
+            if c["type"] == "audio":
+                f.write(c["data"])
+            elif c["type"] == "WordBoundary":
+                palabras.append((c["offset"] / 1e7, (c["offset"] + c["duration"]) / 1e7, c["text"]))
+    return palabras
+
+
+def voz_palabras(texto, voz_id, ruta):
+    """Devuelve [(inicio, fin, palabra)]. Si la voz falla, silencio con tiempos estimados."""
+    pal = []
+    try:
+        pal = asyncio.run(_voz_palabras(texto, voz_id, ruta))
+        if not (ruta.exists() and ruta.stat().st_size > 1000):
+            raise RuntimeError("audio vacío")
+    except Exception as e:  # noqa: BLE001
+        print(f"  ! voz falló ({e}); uso silencio")
+        seg = max(1.8, len(texto.split()) * 0.38)
+        _ff("-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", f"{seg:.2f}", "-q:a", "4", str(ruta))
+        pal = []
+    if not pal:  # reparte el tiempo según el largo de cada palabra
+        total = _duracion(ruta)
+        ws = texto.split()
+        largos = [len(x) + 2 for x in ws]
+        t, pal = 0.0, []
+        for wd, l in zip(ws, largos):
+            d = total * l / sum(largos)
+            pal.append((t, t + d, wd))
+            t += d
+    return pal
+
+
+# ---------- subtítulos estilo karaoke ----------
+def capa_subtitulo(palabras_txt, activa, grande=False):
+    """PNG RGBA con el texto; la palabra 'activa' en amarillo."""
+    f = _fuente(84 if grande else 70)
+    capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(capa)
+    # arma líneas de máximo ~20 caracteres conservando el índice de cada palabra
+    lineas, actual = [], []
+    for i, wd in enumerate(palabras_txt):
+        prueba = " ".join(palabras_txt[j] for j in actual + [i])
+        if actual and len(prueba) > (17 if grande else 21):
+            lineas.append(actual)
+            actual = []
+        actual.append(i)
+    if actual:
+        lineas.append(actual)
+    alto = int(f.size * 1.22)
+    y = int(H * (0.22 if grande else 0.78)) - len(lineas) * alto // 2
+    esp = d.textlength(" ", font=f)
+    for ln in lineas:
+        ancho = sum(d.textlength(palabras_txt[i], font=f) for i in ln) + esp * (len(ln) - 1)
+        x = (W - ancho) / 2
+        for i in ln:
+            col = AMARILLO if i == activa else (255, 255, 255)
+            d.text((x, y), palabras_txt[i], font=f, fill=col, stroke_width=8, stroke_fill=(0, 0, 0))
+            x += d.textlength(palabras_txt[i], font=f) + esp
+        y += alto
+    return np.asarray(capa)
+
+
+def recortar_capa(rgba):
+    """Guarda solo el recuadro con contenido de una capa RGBA (para pegarla rápido en cada cuadro)."""
+    m = rgba[:, :, 3] > 0
+    if not m.any():
+        return None
+    ys, xs = np.where(m)
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    c = rgba[y0:y1, x0:x1]
+    return y0, y1, x0, x1, np.ascontiguousarray(c[:, :, :3]), np.ascontiguousarray(c[:, :, 3])
+
+
+def sobreponer(fondo, capa):
+    if capa is None:
+        return
+    y0, y1, x0, x1, rgb, alfa = capa
+    _mezclar(fondo[y0:y1, x0:x1], rgb, alfa)
+
+
+def capa_aviso(aviso, etiqueta_ia=False):
+    capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(capa)
+    fa = _fuente(34)
+    d.rounded_rectangle((30, 60, 30 + d.textlength(aviso, font=fa) + 40, 120), 14, fill=(0, 0, 0, 150))
+    d.text((50, 70), aviso, font=fa, fill="#FFFFFF")
+    return np.asarray(capa)
+
+
+# ---------- efectos de sonido ----------
+def whoosh(ruta):
+    _ff("-f", "lavfi", "-i", "anoisesrc=d=0.45:c=pink:a=0.6:r=44100",
+        "-af", "highpass=f=400,lowpass=f=4000,afade=t=in:d=0.18,afade=t=out:st=0.2:d=0.25,volume=0.5",
+        "-ac", "2", str(ruta))
+
+
+# ---------- reel ----------
+def crear_reel_pro(segmentos, imagenes, salida, voz_id, aviso, nombre_producto, musica=None):
+    salida = Path(salida)
+    tmp = salida.with_suffix("")
+    tmp.mkdir(parents=True, exist_ok=True)
+    q_problema, q_resultado = consultas(nombre_producto)
+    semilla = salida.stem
+
+    # 1) voces con tiempos
+    voces, pals, durs = [], [], []
+    for i, texto in enumerate(segmentos):
+        a = tmp / f"v{i}.mp3"
+        pals.append(voz_palabras(texto, voz_id, a))
+        voces.append(a)
+        durs.append(_duracion(a) + (0.35 if i < len(segmentos) - 1 else 0.9))
+
+    # 2) fondos: problema (hook), cocina (producto), resultado (cierre)
+    v_problema = broll(q_problema, semilla)
+    v_resultado = broll(q_resultado, semilla + "r")
+    cut = [preparar(*recorte(im)) for im in imagenes]
+    aviso_rgba = recortar_capa(capa_aviso(aviso))
+
+    # 3) render
+    video = tmp / "video.mp4"
+    proc = subprocess.Popen(
+        ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
+         "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
+         "-pix_fmt", "yuv420p", str(video)], stdin=subprocess.PIPE)
+    ultimo = len(segmentos) - 1
+    tiempos = []
+    t_acum = 0.0
+    for k, (texto, dur, pal) in enumerate(zip(segmentos, durs, pals)):
+        tiempos.append(t_acum)
+        t_acum += dur
+        n = int(round(dur * FPS))
+        if k == 0:
+            fuente = cuadros_video(v_problema, dur) if v_problema else fondo_foto(imagenes[0], dur)
+        elif k == ultimo:
+            fuente = cuadros_video(v_resultado, dur) if v_resultado else fondo_foto(imagenes[0], dur)
+        else:
+            base = v_problema or v_resultado
+            fuente = cuadros_video(base, dur) if base else fondo_foto(imagenes[k % len(imagenes)], dur)
+        palabras_txt = [p[2] for p in pal] or texto.split()
+        cache_sub = {}
+        rgba = cut[k % len(cut)]
+        ult_fr = None
+        for f in range(n):
+            t = f / FPS
+            try:
+                fr = next(fuente).copy()
+                ult_fr = fr
+            except StopIteration:
+                fr = (ult_fr if ult_fr is not None else np.zeros((H, W, 3), np.uint8)).copy()
+            if k == 0:  # oscurece un poco el video del problema para leer el gancho
+                fr = cv2.convertScaleAbs(fr, alpha=0.78)
+            elif k == ultimo:
+                fr = cv2.convertScaleAbs(fr, alpha=0.72)
+                pegar(fr, rgba, W / 2, H * 0.45, 0.55 + 0.03 * np.sin(t * 2), 0)
+            else:  # producto protagonista: entra con rebote, flota y gira suave
+                peq = cv2.GaussianBlur(cv2.resize(fr, (W // 4, H // 4)), (0, 0), 3)
+                fr = cv2.convertScaleAbs(cv2.resize(peq, (W, H)), alpha=0.55)
+                pop = min(1.0, t / 0.35)
+                esc = (0.6 + 0.4 * (1 - (1 - pop) ** 3)) * (1.0 + 0.04 * np.sin(t * 1.8))
+                ang = 3.0 * np.sin(t * 1.3) * (1 if k % 2 else -1)
+                pegar(fr, rgba, W / 2, H * 0.44 + 14 * np.sin(t * 2.2), esc, ang, opacidad=pop)
+            activa = next((i for i, p in enumerate(pal) if p[0] <= t < p[1] + 0.05), -1) if pal else -1
+            if activa not in cache_sub:
+                cache_sub[activa] = recortar_capa(capa_subtitulo(palabras_txt, activa, grande=(k == 0)))
+            sobreponer(fr, cache_sub[activa])
+            sobreponer(fr, aviso_rgba)
+            proc.stdin.write(np.ascontiguousarray(fr).tobytes())
+    proc.stdin.close()
+    proc.wait()
+
+    # 4) audio: voces + whoosh en cada cambio de escena (+ música opcional)
+    partes = []
+    for i, (a, dur) in enumerate(zip(voces, durs)):
+        p = tmp / f"p{i}.wav"
+        _ff("-i", str(a), "-af", "apad,aresample=44100", "-ac", "2", "-t", f"{dur:.3f}", str(p))
+        partes.append(p)
+    lista = tmp / "lista.txt"
+    lista.write_text("".join(f"file '{p.name}'\n" for p in partes), encoding="utf-8")
+    voz_total = tmp / "voz.wav"
+    _ff("-f", "concat", "-safe", "0", "-i", str(lista), "-c", "copy", str(voz_total))
+    wh = tmp / "whoosh.wav"
+    whoosh(wh)
+    entradas = ["-i", str(voz_total)]
+    filtros, etiquetas = [], ["[0]"]
+    for j, t0 in enumerate(tiempos[1:], start=1):
+        entradas += ["-i", str(wh)]
+        ms = max(0, int((t0 - 0.15) * 1000))
+        filtros.append(f"[{j}]adelay={ms}|{ms}[w{j}]")
+        etiquetas.append(f"[w{j}]")
+    if musica and Path(musica).exists():
+        entradas += ["-stream_loop", "-1", "-i", str(musica)]
+        m = len(etiquetas)
+        filtros.append(f"[{m}]volume=0.10[mus]")
+        etiquetas.append("[mus]")
+    filtros.append("".join(etiquetas) + f"amix=inputs={len(etiquetas)}:duration=first:normalize=0[a]")
+    audio = tmp / "audio.m4a"
+    _ff(*entradas, "-filter_complex", ";".join(filtros), "-map", "[a]", "-c:a", "aac", "-b:a", "160k", str(audio))
+
+    _ff("-i", str(video), "-i", str(audio), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "copy",
+        "-shortest", "-movflags", "+faststart", str(salida))
+    # tiempos de cada escena (la historia usa la escena del producto)
+    salida.with_suffix(".json").write_text(json.dumps({"escenas": tiempos, "duraciones": durs}), encoding="utf-8")
+    shutil.rmtree(tmp, ignore_errors=True)
+    return salida
+
+
+def crear_historia_pro(reel, salida, texto="LINK IN BIO ↑"):
+    """Historia: el momento del producto (escena 2, ~7 s) con una flecha animada hacia la bio."""
+    reel = Path(reel)
+    inicio, largo = 0.0, 7.0
+    meta = reel.with_suffix(".json")
+    if meta.exists():
+        m = json.loads(meta.read_text(encoding="utf-8"))
+        if len(m["escenas"]) > 1:
+            inicio = m["escenas"][1]
+            largo = min(9.0, sum(m["duraciones"][1:3]))
+    capa = Image.new("RGBA", (W, 260), (0, 0, 0, 0))
+    d = ImageDraw.Draw(capa)
+    f = _fuente(64)
+    w = d.textlength(texto, font=f)
+    d.rounded_rectangle(((W - w) / 2 - 40, 120, (W + w) / 2 + 40, 230), 55, fill="#FFE14D")
+    d.text((W / 2, 175), texto, font=f, fill="#0E2433", anchor="mm")
+    d.polygon([(W / 2 - 40, 100), (W / 2 + 40, 100), (W / 2, 30)], fill="#FFE14D")
+    png = Path(salida).with_suffix(".png")
+    capa.save(png)
+    _ff("-ss", f"{inicio:.2f}", "-t", f"{largo:.2f}", "-i", str(reel), "-loop", "1", "-i", str(png),
+        "-filter_complex", f"[0][1]overlay=x=0:y='{int(H * 0.575)}+18*sin(2*PI*t*1.4)':shortest=1,format=yuv420p",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-c:a", "aac", "-b:a", "128k",
+        "-movflags", "+faststart", str(salida))
+    png.unlink(missing_ok=True)
+    return salida
