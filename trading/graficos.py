@@ -51,18 +51,18 @@ def escenario(tipo):
             serie = base
         velas = _velas(serie, rng)
         A.append(("box", 0, 27 if tipo != "sin_senal" else len(velas) - 1, lo, hi,
-                  "Rango: el oro está quieto" if tipo != "sin_senal" else "No rompe el rango"))
+                  R.T("Rango: el oro está quieto", "Range: gold is quiet") if tipo != "sin_senal" else R.T("No rompe el rango", "No breakout")))
         if tipo == "breakout_up":
-            A += [("h", hi, VERDE_V, "Entrada", 28), ("h", -0.2, ROJO_V, "Stop loss", 28),
-                  ("h", hi + 3.4, ORO_V, "Take profit", 28), ("flecha", 28, hi, True, "COMPRA", VERDE_V)]
+            A += [("h", hi, VERDE_V, R.T("Entrada", "Entry"), 28), ("h", -0.2, ROJO_V, R.T("Stop loss", "Stop loss"), 28),
+                  ("h", hi + 3.4, ORO_V, R.T("Take profit", "Take profit"), 28), ("flecha", 28, hi, True, R.T("COMPRA", "BUY"), VERDE_V)]
         elif tipo == "breakout_down":
-            A += [("h", lo, ROJO_V, "Entrada", 28), ("h", 0.2, ROJO_V, "Stop loss", 28),
-                  ("h", lo - 3.4, ORO_V, "Take profit", 28), ("flecha", 28, lo, False, "VENTA", ROJO_V)]
+            A += [("h", lo, ROJO_V, R.T("Entrada", "Entry"), 28), ("h", 0.2, ROJO_V, R.T("Stop loss", "Stop loss"), 28),
+                  ("h", lo - 3.4, ORO_V, R.T("Take profit", "Take profit"), 28), ("flecha", 28, lo, False, R.T("VENTA", "SELL"), ROJO_V)]
         elif tipo == "falso":
-            A += [("h", hi, VERDE_V, "Entrada", 28), ("h", -0.2, ROJO_V, "Stop loss", 28),
-                  ("flecha", 28, hi, True, "COMPRA", VERDE_V), ("nota", 37, -3.0, "Ruptura falsa: pérdida controlada", ROJO_V)]
+            A += [("h", hi, VERDE_V, R.T("Entrada", "Entry"), 28), ("h", -0.2, ROJO_V, R.T("Stop loss", "Stop loss"), 28),
+                  ("flecha", 28, hi, True, R.T("COMPRA", "BUY"), VERDE_V), ("nota", 37, -3.0, R.T("Ruptura falsa: pérdida controlada", "False breakout: controlled loss"), ROJO_V)]
         elif tipo == "sin_senal":
-            A.append(("nota", 45, -2.1, "Sin señal = el bot no opera", R.BLANCO))
+            A.append(("nota", 45, -2.1, R.T("Sin señal = el bot no opera", "No signal = no trade"), R.BLANCO))
         return velas, A
     if tipo in ("compra", "venta", "stoploss", "takeprofit"):
         sube = tipo in ("compra", "takeprofit")
@@ -74,35 +74,35 @@ def escenario(tipo):
         velas = _velas(serie, rng)
         e = velas[10][0]
         if tipo == "compra":
-            A += [("h", e, AZUL_V, "Entrada", 10), ("flecha", 10, e, True, "COMPRA", VERDE_V),
-                  ("nota", 30, serie[-1], "Sube: ganas", VERDE_V)]
+            A += [("h", e, AZUL_V, R.T("Entrada", "Entry"), 10), ("flecha", 10, e, True, R.T("COMPRA", "BUY"), VERDE_V),
+                  ("nota", 30, serie[-1], R.T("Sube: ganas", "Price up: you win"), VERDE_V)]
         elif tipo == "venta":
-            A += [("h", e, AZUL_V, "Entrada", 10), ("flecha", 10, e, False, "VENTA", ROJO_V),
-                  ("nota", 30, serie[-1], "Baja: ganas", VERDE_V)]
+            A += [("h", e, AZUL_V, R.T("Entrada", "Entry"), 10), ("flecha", 10, e, False, R.T("VENTA", "SELL"), ROJO_V),
+                  ("nota", 30, serie[-1], R.T("Baja: ganas", "Price down: you win"), VERDE_V)]
         elif tipo == "stoploss":
             sl = e - 3.0
             velas = [v if i < 10 else (max(v[0], sl), max(v[1], sl), max(v[2], sl), max(v[3], sl))
                      for i, v in enumerate(velas)]
-            A += [("h", e, AZUL_V, "Entrada", 10), ("h", sl, ROJO_V, "Stop loss", 10),
-                  ("flecha", 10, e, True, "COMPRA", VERDE_V)]
+            A += [("h", e, AZUL_V, R.T("Entrada", "Entry"), 10), ("h", sl, ROJO_V, R.T("Stop loss", "Stop loss"), 10),
+                  ("flecha", 10, e, True, R.T("COMPRA", "BUY"), VERDE_V)]
         else:
             tp = e + 5.0
             velas = [v if i < 10 else (min(v[0], tp), min(v[1], tp), min(v[2], tp), min(v[3], tp))
                      for i, v in enumerate(velas)]
-            A += [("h", e, AZUL_V, "Entrada", 10), ("h", tp, ORO_V, "Take profit", 10),
-                  ("h", e - 2.5, ROJO_V, "Stop loss", 10), ("flecha", 10, e, True, "COMPRA", VERDE_V)]
+            A += [("h", e, AZUL_V, R.T("Entrada", "Entry"), 10), ("h", tp, ORO_V, R.T("Take profit", "Take profit"), 10),
+                  ("h", e - 2.5, ROJO_V, R.T("Stop loss", "Stop loss"), 10), ("flecha", 10, e, True, R.T("COMPRA", "BUY"), VERDE_V)]
         return velas, A
     if tipo == "noticia":
         serie = _rango(rng, 24, ancho=0.8) + [4.5, 3.2, 3.8, 2.9, 3.4, 3.0, 3.3]
         velas = _velas(serie, rng)
-        A.append(("nota", 24, 4.6, "Noticia: salto de precio", ORO_V))
+        A.append(("nota", 24, 4.6, R.T("Noticia: salto de precio", "News: price jump"), ORO_V))
         return velas, A
     if tipo == "rejilla":
         serie = list(np.cumsum(rng.normal(-0.32, 0.35, 34)) + 6)
         velas = _velas(serie, rng)
         for k, i in enumerate(range(4, 30, 5)):
-            A.append(("h", velas[i][3], AZUL_V, f"Compra {k + 1}" if k < 5 else "…", i))
-        A.append(("nota", 26, serie[-1] - 1.0, "Todas en contra a la vez", ROJO_V))
+            A.append(("h", velas[i][3], AZUL_V, R.T("Compra", "Buy") + f" {k + 1}" if k < 5 else "…", i))
+        A.append(("nota", 26, serie[-1] - 1.0, R.T("Todas en contra a la vez", "All losing at once"), ROJO_V))
         return velas, A
     raise ValueError(tipo)
 
@@ -115,7 +115,7 @@ class Grafico(R.Escena):
         im = R._lienzo()
         d = ImageDraw.Draw(im)
         R._centrado(d, R._envolver(self.kw["cuerpo"], 30), 480, R.F(46), R.BLANCO, 1.3)
-        d.text((R.W / 2, self.Y1 + 50), "Ejemplo ilustrativo", font=R.F(26, False), fill=R.GRIS, anchor="mm")
+        d.text((R.W / 2, self.Y1 + 50), R.T("Ejemplo ilustrativo", "Illustrative example"), font=R.F(26, False), fill=R.GRIS, anchor="mm")
         tipo = self.kw["tipo"]
         if tipo == "martingala":
             return self._martingala(im)
@@ -184,9 +184,9 @@ class Grafico(R.Escena):
             x = self.X0 + i * bw + bw * 0.15
             d.rectangle((x, self.Y1 - h, x + bw * 0.7, self.Y1), fill=ROJO_V if i else GRIS_V)
             d.text((x + bw * 0.35, self.Y1 - h - 30), f"x{t}", font=R.F(34), fill=R.BLANCO, anchor="mm")
-            d.text((x + bw * 0.35, self.Y1 + 22), f"pérdida {i + 1}" if i else "inicio", font=R.F(22, False),
+            d.text((x + bw * 0.35, self.Y1 + 22), (R.T("pérdida", "loss") + f" {i + 1}") if i else R.T("inicio", "start"), font=R.F(22, False),
                    fill=R.GRIS, anchor="mm")
-        d.text((self.X0, self.Y0), "Tamaño de cada operación", font=R.F(30, False), fill=R.GRIS, anchor="la")
+        d.text((self.X0, self.Y0), R.T("Tamaño de cada operación", "Size of each trade"), font=R.F(30, False), fill=R.GRIS, anchor="la")
         return im
 
     def _drawdown(self, im):
@@ -201,7 +201,7 @@ class Grafico(R.Escena):
         d = ImageDraw.Draw(im)
         d.line((xs[7], ys[7], xs[7], ys[10]), fill=ROJO_V, width=5)
         d.line((xs[7], ys[7], xs[10], ys[7]), fill=ROJO_V, width=2)
-        d.text((xs[9], ys[10] + 70), "Drawdown: caída desde el máximo", font=R.F(32), fill=ROJO_V,
+        d.text((xs[9], ys[10] + 70), R.T("Drawdown: caída desde el máximo", "Drawdown: drop from the peak"), font=R.F(32), fill=ROJO_V,
                anchor="mm")
-        d.text((xs[7], ys[7] - 30), "Máximo", font=R.F(28), fill=R.BLANCO, anchor="mm")
+        d.text((xs[7], ys[7] - 30), R.T("Máximo", "Peak"), font=R.F(28), fill=R.BLANCO, anchor="mm")
         return im

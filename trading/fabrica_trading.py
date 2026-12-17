@@ -37,7 +37,7 @@ def _estado():
 def historia(reel, salida):
     capa = Image.new("RGBA", (render.W, render.H), (0, 0, 0, 0))
     d = ImageDraw.Draw(capa)
-    txt, f = "LINK EN MI PERFIL ↑", render.F(60)
+    txt, f = render.T("LINK EN MI PERFIL ↑", "LINK IN MY BIO ↑"), render.F(60)
     w = d.textlength(txt, font=f)
     y = 1640
     d.rounded_rectangle(((render.W - w) / 2 - 46, y, (render.W + w) / 2 + 46, y + 112), 56, fill=render.ORO)
@@ -50,15 +50,25 @@ def historia(reel, salida):
     png.unlink()
 
 
-def generar(tipo, stats=None):
+def _pendiente(lang):
+    return PENDIENTE if lang == "es" else AQUI / f"pendiente-{lang}.json"
+
+
+def generar(tipo, stats=None, lang="es"):
+    """lang="en" hace la versión en inglés del mismo contenido (para educativo: el tema que salió hoy en español)."""
     CARPETA.mkdir(parents=True, exist_ok=True)
     hoy = dt.date.today().isoformat()
     est = _estado()
+    render.set_lang(lang)
+    C = contenido
+    if lang == "en":
+        import contenido_en as C
+    suf = "" if lang == "es" else f"-{lang}"
     if tipo == "semanal":
         import stats as st
         s = stats or st.obtener()
-        escenas, caption = contenido.semanal(s)
-        nombre = f"{hoy}-semanal"
+        escenas, caption = C.semanal(s)
+        nombre = f"{hoy}-semanal{suf}"
         (CARPETA.parent / "stats.json").write_text(json.dumps(
             {k: s.get(k) for k in ("fecha", "inicio", "total", "semana", "dd", "mensual")}), encoding="utf-8")
     elif tipo == "mensual":
@@ -66,19 +76,22 @@ def generar(tipo, stats=None):
         s = stats or st.obtener()
         hasta = st.hoy_caracas().replace(day=1) - dt.timedelta(days=1)
         desde = hasta.replace(day=1) - dt.timedelta(days=1)
-        escenas, caption = contenido.mensual(s, desde, hasta)
-        nombre = f"{hoy}-mensual"
+        escenas, caption = C.mensual(s, desde, hasta)
+        nombre = f"{hoy}-mensual{suf}"
     else:
-        i = est["educativo"]
-        escenas, caption = contenido.educativo(i)
-        nombre = f"{hoy}-tema{contenido.indice_tema(i) + 1}"
-        est["educativo"] = i + 1
+        if lang == "es":
+            i = est["educativo"]
+            est["educativo"] = i + 1
+        else:
+            i = est["educativo"] - 1  # el mismo tema que acaba de salir en español
+        escenas, caption = C.educativo(i)
+        nombre = f"{hoy}-tema{contenido.indice_tema(i) + 1}{suf}"
     reel = CARPETA / f"{nombre}.mp4"
     print(f"Generando {reel.name} ...")
     render.crear(escenas, reel)
     hist = CARPETA / f"{nombre}-historia.mp4"
     historia(reel, hist)
-    PENDIENTE.write_text(json.dumps({"tipo": tipo, "reel": reel.name, "historia": hist.name,
+    _pendiente(lang).write_text(json.dumps({"tipo": tipo, "lang": lang, "reel": reel.name, "historia": hist.name,
                                      "caption": caption}, ensure_ascii=False, indent=2), encoding="utf-8")
     ESTADO.write_text(json.dumps(est), encoding="utf-8")
     # deja solo los últimos videos en la web
@@ -100,15 +113,16 @@ def _esperar(url):
     raise RuntimeError(f"El video no apareció en la web: {url}")
 
 
-def publicar():
+def publicar(lang="es"):
     import instagram
-    if not PENDIENTE.exists():
+    pend = _pendiente(lang)
+    if not pend.exists():
         print("Nada pendiente.")
         return
     import telegram
-    p = json.loads(PENDIENTE.read_text(encoding="utf-8"))
+    p = json.loads(pend.read_text(encoding="utf-8"))
     errores, mid, link = [], "", ""
-    if telegram.activo():
+    if telegram.activo() and lang == "es":  # el canal de Telegram es en español
         try:
             telegram.enviar_video(CARPETA / p["reel"], p["caption"])
         except Exception as e:  # noqa: BLE001
@@ -131,8 +145,9 @@ def publicar():
         w = csv.writer(f)
         if nuevo:
             w.writerow(["fecha", "tipo", "video", "instagram"])
-        w.writerow([dt.date.today().isoformat(), p["tipo"], p["reel"], link or mid])
-    PENDIENTE.unlink()
+        w.writerow([dt.date.today().isoformat(), p["tipo"] + ("" if lang == "es" else f"-{lang}"), p["reel"],
+                    link or mid])
+    pend.unlink()
     if errores:
         sys.exit(1)
 
@@ -143,7 +158,7 @@ if __name__ == "__main__":
         import instagram
         instagram.verificar()
     elif cmd == "generar":
-        generar(sys.argv[2] if len(sys.argv) > 2 else "educativo")
+        generar(sys.argv[2] if len(sys.argv) > 2 else "educativo", lang=sys.argv[3] if len(sys.argv) > 3 else "es")
     elif cmd == "diario":
         import stats as st
         import telegram
@@ -159,6 +174,6 @@ if __name__ == "__main__":
         import telegram
         telegram.enviar_texto(contenido.BIENVENIDA, fijar=True)
     elif cmd == "publicar":
-        publicar()
+        publicar(sys.argv[2] if len(sys.argv) > 2 else "es")
     else:
         print(__doc__)

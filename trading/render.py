@@ -16,6 +16,18 @@ from video import _duracion, _ff, voz  # noqa: E402
 W, H, FPS = 1080, 1920, 30
 ORO, VERDE, ROJO, GRIS, BLANCO = "#F5C542", "#2ECC71", "#FF5A5F", "#9AA4B2", "#FFFFFF"
 VOZ = "es-MX-JorgeNeural"
+VOCES = {"es": "es-MX-JorgeNeural", "en": "en-US-GuyNeural"}
+LANG = "es"
+
+
+def set_lang(lang):
+    """Cambia el idioma de todo lo que se dibuja y de la voz ("es" o "en")."""
+    global LANG, VOZ, BASE
+    LANG, VOZ, BASE = lang, VOCES[lang], None
+
+
+def T(es, en):
+    return en if LANG == "en" else es
 NOMBRE = "AT Algo Gold Breakout"
 FADE = 0.25
 
@@ -26,10 +38,12 @@ def F(tam, negrita=True):
 
 def pct(v, signo=True):
     s = f"{v:+.2f}" if signo else f"{v:.2f}"
-    return s.replace(".", ",") + " %"
+    return s + "%" if LANG == "en" else s.replace(".", ",") + " %"
 
 
 def pct_voz(v):
+    if LANG == "en":
+        return f"{'minus ' if v < 0 else ''}{abs(v):.2f} percent"
     n = f"{abs(v):.2f}".replace(".", ",")
     return f"{'menos ' if v < 0 else ''}{n} por ciento"
 
@@ -46,9 +60,9 @@ def _base():
     ImageDraw.Draw(mask).ellipse((0, 0, 149, 149), fill=255)
     im.paste(logo, ((W - 150) // 2, 120), mask)
     d.text((W / 2, 310), NOMBRE, font=F(54), fill=ORO, anchor="mm")
-    d.text((W / 2, 362), "Bot de trading en oro · XAUUSD", font=F(32, False), fill=GRIS, anchor="mm")
+    d.text((W / 2, 362), T("Bot de trading en oro · XAUUSD", "Gold trading bot · XAUUSD"), font=F(32, False), fill=GRIS, anchor="mm")
     d.line((140, 410, W - 140, 410), fill="#2A3346", width=3)
-    d.text((W / 2, 1530), "⚠ Alto riesgo · No es asesoría financiera", font=F(30, False), fill=GRIS, anchor="mm")
+    d.text((W / 2, 1530), T("⚠ Alto riesgo · No es asesoría financiera", "⚠ High risk · Not financial advice"), font=F(30, False), fill=GRIS, anchor="mm")
     return im
 
 
@@ -200,9 +214,9 @@ class CTA(Escena):
     def estatica(self):
         im = _lienzo()
         d = ImageDraw.Draw(im)
-        y = _centrado(d, ["Cópiala en", "Axi Copy Trading"], 600, F(76), BLANCO)
-        y = _centrado(d, _envolver(f"Busca “{NOMBRE}” y toca Copiar", 28), y + 50, F(44, False), ORO)
-        txt = "LINK EN MI PERFIL ↑"
+        y = _centrado(d, T(["Cópiala en", "Axi Copy Trading"], ["Copy it on", "Axi Copy Trading"]), 600, F(76), BLANCO)
+        y = _centrado(d, _envolver(T(f"Busca “{NOMBRE}” y toca Copiar", f"Search “{NOMBRE}” and tap Copy"), 28), y + 50, F(44, False), ORO)
+        txt = T("LINK EN MI PERFIL ↑", "LINK IN MY BIO ↑")
         f = F(64)
         w = d.textlength(txt, font=f)
         d.rounded_rectangle(((W - w) / 2 - 50, y + 90, (W + w) / 2 + 50, y + 210), 60, fill=ORO)
@@ -214,10 +228,12 @@ class Aviso(Escena):
     def estatica(self):
         im = _lienzo()
         d = ImageDraw.Draw(im)
-        y = _centrado(d, ["⚠ Aviso de riesgo"], 620, F(66), ROJO) + 60
+        y = _centrado(d, [T("⚠ Aviso de riesgo", "⚠ Risk warning")], 620, F(66), ROJO) + 60
         _centrado(d, _envolver(self.kw.get("cuerpo",
-                  "El trading con CFDs y apalancamiento es de alto riesgo y puedes perder tu dinero. "
-                  "Resultados pasados no garantizan resultados futuros. Copia solo lo que puedas permitirte perder."),
+                  T("El trading con CFDs y apalancamiento es de alto riesgo y puedes perder tu dinero. "
+                    "Resultados pasados no garantizan resultados futuros. Copia solo lo que puedas permitirte perder.",
+                    "Trading leveraged CFDs is high risk and you can lose your money. "
+                    "Past performance does not guarantee future results. Only copy what you can afford to lose.")),
                   28), y, F(46, False), BLANCO, 1.4)
         return im
 
@@ -280,11 +296,12 @@ class CTAEdu(Escena):
     def estatica(self):
         im = _lienzo()
         d = ImageDraw.Draw(im)
-        y = _centrado(d, ["Mañana aprendes:"], 560, F(48, False), GRIS)
+        y = _centrado(d, [T("Mañana aprendes:", "Tomorrow you learn:")], 560, F(48, False), GRIS)
         y = _centrado(d, _envolver(self.kw["siguiente"], 20), y + 10, F(66), ORO) + 70
-        y = _centrado(d, _envolver("¿Quieres que el bot opere por ti? Abre tu cuenta en Axi y copia "
-                                   f"“{NOMBRE}”", 30), y, F(42, False), BLANCO, 1.3)
-        txt, f = "LINK EN MI PERFIL ↑", F(60)
+        y = _centrado(d, _envolver(T("¿Quieres que el bot opere por ti? Abre tu cuenta en Axi y copia ",
+                                     "Want the bot to trade for you? Open your Axi account and copy ")
+                                   + f"“{NOMBRE}”", 30), y, F(42, False), BLANCO, 1.3)
+        txt, f = T("LINK EN MI PERFIL ↑", "LINK IN MY BIO ↑"), F(60)
         w = d.textlength(txt, font=f)
         d.rounded_rectangle(((W - w) / 2 - 46, y + 50, (W + w) / 2 + 46, y + 162), 56, fill=ORO)
         d.text((W / 2, y + 106), txt, font=f, fill="#0E1420", anchor="mm")

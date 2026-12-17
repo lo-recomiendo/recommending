@@ -34,6 +34,14 @@ jobs:
           git commit -m "trading: reel semanal"
           git pull --rebase && git push
       - run: python trading/fabrica_trading.py publicar
+      - name: Versión en inglés
+        run: python trading/fabrica_trading.py generar semanal en
+      - name: Subir video en inglés
+        run: |
+          git add -A docs/trading trading
+          git commit -m "trading: reel semanal en"
+          git pull --rebase && git push
+      - run: python trading/fabrica_trading.py publicar en
       - name: Guardar registro
         if: always()
         run: |
