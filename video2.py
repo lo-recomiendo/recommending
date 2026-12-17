@@ -28,13 +28,14 @@ AMARILLO = (255, 225, 77)
 ESCENAS = [  # (patrón, (consulta problema, consulta resultado), categoría Pixabay)
     (r"chopper|slicer|dicer|spiral|knife|cutting board|peeler|grater", ("chopping vegetables kitchen", "fresh salad bowl"), "food"),
     (r"tumbler|bottle|cup|mug|jug|rambler|owala|stanley|yeti|hydro|flask", ("woman drinking water bottle", "person drinking water"), "people"),
+    (r"opener|jar|can |lid",  ("opening jar kitchen", "cooking kitchen"), "food"),
     (r"lunch|meal prep|bento", ("meal prep kitchen", "lunch office"), "food"),
     (r"pantry|organi[sz]|storage|container|bin|rack|shelf|drawer|caddy|basket", ("messy kitchen", "kitchen pantry"), "people"),
     (r"filter|purif", ("tap water glass", "glass of water"), "people"),
     (r"pan|pot|skillet|cook|air fryer|instant", ("cooking dinner kitchen", "family dinner table"), "food"),
     (r"lotion|cream|serum|skin|body", ("woman skincare", "woman applying cream"), "beauty"),
 ]
-GENERAL = (("woman kitchen", "modern kitchen"), "people")
+GENERAL = (("cooking kitchen", "kitchen family"), "food")
 
 
 # ---------- Pexels ----------
@@ -392,7 +393,7 @@ def crear_reel_pro(segmentos, imagenes, salida, voz_id, aviso, nombre_producto, 
                 fr = cv2.convertScaleAbs(fr, alpha=0.78)
             elif k == ultimo:
                 fr = cv2.convertScaleAbs(fr, alpha=0.72)
-                pegar(fr, rgba, W / 2, H * 0.45, 0.55 + 0.03 * np.sin(t * 2), 0)
+                pegar(fr, rgba, W / 2, H * 0.44, 0.85 + 0.03 * np.sin(t * 2), 0)
             else:  # producto protagonista: entra con rebote, flota y gira suave
                 peq = cv2.GaussianBlur(cv2.resize(fr, (W // 4, H // 4)), (0, 0), 3)
                 fr = cv2.convertScaleAbs(cv2.resize(peq, (W, H)), alpha=0.55)
