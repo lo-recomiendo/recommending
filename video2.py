@@ -324,7 +324,7 @@ def capa_subtitulo(palabras_txt, activa, grande=False):
     if actual:
         lineas.append(actual)
     alto = int(f.size * 1.22)
-    y = int(H * (0.115 if grande else 0.78)) - len(lineas) * alto // 2
+    y = int(H * (0.125 if grande else 0.78)) - len(lineas) * alto // 2
     esp = d.textlength(" ", font=f)
     for ln in lineas:
         ancho = sum(d.textlength(palabras_txt[i], font=f) for i in ln) + esp * (len(ln) - 1)
@@ -359,8 +359,10 @@ def capa_aviso(aviso, etiqueta_ia=False):
     capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(capa)
     fa = _fuente(34)
-    d.rounded_rectangle((30, 60, 30 + d.textlength(aviso, font=fa) + 40, 120), 14, fill=(0, 0, 0, 150))
-    d.text((50, 70), aviso, font=fa, fill="#FFFFFF")
+    ancho = d.textlength(aviso, font=fa) + 40
+    x0, y0 = (W - ancho) / 2, H - 110
+    d.rounded_rectangle((x0, y0, x0 + ancho, y0 + 60), 14, fill=(0, 0, 0, 150))
+    d.text((W / 2, y0 + 30), aviso, font=fa, fill="#FFFFFF", anchor="mm")
     return np.asarray(capa)
 
 
