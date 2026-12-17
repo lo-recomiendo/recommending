@@ -40,21 +40,45 @@ CTA = {
 HASHTAGS_IDIOMA = {"es": "#organizacion #ideasparaelhogar #hogar", "en": ""}
 
 
+# Si ningún traductor responde, nunca se mezcla inglés: se usan estas frases en español
+GENERICOS = {
+    "es": ["Te ayuda a mantener todo en orden", "Aprovecha mejor el espacio de tu casa",
+           "Mira todos los detalles en el link"],
+}
+
+
 def _traducir(textos, idioma):
-    """Traduce los beneficios (que vienen de Amazon en inglés) al idioma del reel."""
+    """Traduce los beneficios (que vienen de Amazon en inglés) al idioma del reel.
+
+    Prueba Google dos veces y luego MyMemory. Si todo falla devuelve None (nunca el texto en inglés)."""
     if idioma == "en" or not textos:
         return textos
+    import time
+    intentos = []
     try:
-        from deep_translator import GoogleTranslator
-        t = GoogleTranslator(source="en", target=idioma)
-        return [t.translate(x) or x for x in textos]
+        from deep_translator import GoogleTranslator, MyMemoryTranslator
+        intentos = [lambda: GoogleTranslator(source="en", target=idioma),
+                    lambda: GoogleTranslator(source="en", target=idioma),
+                    lambda: MyMemoryTranslator(source="en-US", target="es-MX" if idioma == "es" else idioma)]
     except Exception as e:  # noqa: BLE001
-        print(f"  ! traducción falló ({e}); uso el texto original")
-        return textos
+        print(f"  ! traductor no disponible ({e})")
+    for n, crear in enumerate(intentos):
+        try:
+            t = crear()
+            out = [t.translate(x) or "" for x in textos]
+            if all(out) and any(a.strip().lower() != b.strip().lower() for a, b in zip(out, textos)):
+                return out
+        except Exception as e:  # noqa: BLE001
+            print(f"  ! traducción intento {n + 1} falló ({e})")
+        time.sleep(3)
+    return None
 
 
 def _plantilla(p, idioma):
     puntos = _traducir([b.strip() for b in p["beneficios"].split("|") if b.strip()][:3], idioma)
+    if puntos is None:
+        print("  ! sin traducción: uso frases genéricas en español para no mezclar idiomas")
+        puntos = GENERICOS.get(idioma, ["Link en la descripción"])
     hook = random.choice(HOOKS[idioma]).format(nombre=p["nombre"].lower())
     caption = f"{p['nombre']} 🔥\n" + "\n".join(f"✅ {x}" for x in puntos)
     return {"hook": hook, "puntos": puntos, "cta": CTA[idioma], "caption": caption}
