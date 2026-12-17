@@ -141,6 +141,13 @@ def fondo_foto(img_path, segundos):
 
 
 # ---------- producto recortado ----------
+def completo(img_path):
+    """True si el producto no toca los bordes (todo el borde de la foto es blanco = se ve entero)."""
+    a = np.asarray(Image.open(img_path).convert("L"))
+    borde = np.concatenate([a[:4].ravel(), a[-4:].ravel(), a[:, :4].ravel(), a[:, -4:].ravel()])
+    return (borde > 232).mean() > 0.97
+
+
 def recorte(img_path, ancho=880):
     """Quita el fondo blanco típico de Amazon. Si la foto no tiene fondo blanco, la hace tarjeta con bordes redondos."""
     im = Image.open(img_path).convert("RGB")
@@ -154,7 +161,7 @@ def recorte(img_path, ancho=880):
         if relleno[y, x] == 1:
             cv2.floodFill(relleno, mascara, (x, y), 2)
     fondo = relleno == 2
-    if fondo.mean() > 0.15:
+    if fondo.mean() > 0.15 and completo(img_path):
         alfa = np.where(fondo, 0, 255).astype(np.uint8)
         alfa = cv2.GaussianBlur(alfa, (5, 5), 0)
         rgba = np.dstack([a, alfa])
@@ -346,7 +353,8 @@ def crear_reel_pro(segmentos, imagenes, salida, voz_id, aviso, nombre_producto, 
     # 2) fondos: problema (hook), cocina (producto), resultado (cierre)
     v_problema = broll(q_problema, semilla, categoria=cat)
     v_resultado = broll(q_resultado, semilla + "r", categoria=cat)
-    cut = [preparar(*recorte(im)) for im in imagenes]
+    enteras = [im for im in imagenes if completo(im)]
+    cut = [preparar(*recorte(im)) for im in (enteras or imagenes)]
     aviso_rgba = recortar_capa(capa_aviso(aviso))
 
     # 3) render

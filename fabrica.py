@@ -133,11 +133,21 @@ def main():
     if a.accion == "muestra":  # reel + historia de prueba con el último producto, sin publicar nada
         import shutil
         import video2
-        p = dict(productos()[-1])
-        img = AQUI / "assets" / "productos" / f"{p['asin']}_muestra.jpg"
-        img.parent.mkdir(parents=True, exist_ok=True)
-        tendencias._bajar(p["imagen_url"], img)
-        p["imagenes"] = img.relative_to(AQUI).as_posix()
+        # busca un producto cuya foto principal se vea entera (sin recortes)
+        p = None
+        for cand in reversed(productos()):
+            img = AQUI / "assets" / "productos" / f"{cand['asin']}_muestra.jpg"
+            img.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                tendencias._bajar(cand["imagen_url"], img)
+            except Exception:  # noqa: BLE001
+                continue
+            if video2.completo(img):
+                p = dict(cand)
+                p["imagenes"] = img.relative_to(AQUI).as_posix()
+                break
+        if not p:
+            raise SystemExit("ninguna foto principal sale entera")
         idioma = os.getenv("IDIOMA_MUESTRA", "en")
         voz = os.getenv("VOZ_ES", "es-US-PalomaNeural") if idioma == "es" else os.getenv("VOZ_EN", "en-US-AriaNeural")
         os.environ["REELS_PRO"] = "1"
