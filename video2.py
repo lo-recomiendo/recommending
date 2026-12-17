@@ -25,10 +25,10 @@ CACHE = AQUI / "salida" / "broll"
 AMARILLO = (255, 225, 77)
 
 # Qué buscar en Pexels según el producto: (escena del problema, escena del resultado)
-ESCENAS = [  # (patrón, (consulta problema, consulta resultado), categoría Pixabay)
+ESCENAS = [  # (patrón, (consulta problema, consulta resultado), categoría Pixabay) — el primero que coincide gana
+    (r"opener|jar ", ("opening jar kitchen", "cooking kitchen"), "food"),
     (r"chopper|slicer|dicer|spiral|knife|cutting board|peeler|grater", ("chopping vegetables kitchen", "fresh salad bowl"), "food"),
-    (r"tumbler|bottle|cup|mug|jug|rambler|owala|stanley|yeti|hydro|flask", ("woman drinking water bottle", "person drinking water"), "people"),
-    (r"opener|jar|can |lid",  ("opening jar kitchen", "cooking kitchen"), "food"),
+    (r"tumbler|bottle|cup|mug|jug|rambler|owala|stanley|yeti|hydro|flask", ("woman drinking water bottle", "woman gym water bottle"), "people"),
     (r"lunch|meal prep|bento", ("meal prep kitchen", "lunch office"), "food"),
     (r"pantry|organi[sz]|storage|container|bin|rack|shelf|drawer|caddy|basket", ("messy kitchen", "kitchen pantry"), "people"),
     (r"filter|purif", ("tap water glass", "glass of water"), "people"),
