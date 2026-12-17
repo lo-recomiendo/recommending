@@ -9,7 +9,8 @@ HASHTAGS = ("#copytrading #trading #gold #xauusd #forex #axi #algotrading #tradi
             "#tradingforbeginners")
 RISK = ("⚠️ High risk: leveraged CFDs can make you lose money quickly. Past performance does not guarantee "
         "future results. Not financial advice. Performance fee: 20% on profits only. Not available to US residents.")
-BOTLINE = "💬 Questions? Message @ATAlgoTradingbot"
+BOTLINE = ("📖 English guide: lo-recomiendo.github.io/recommending/copy\n"
+           "💬 Questions? Message @ATAlgoTradingbot")
 
 # Spanish title -> (English title, [(voice, on-screen text), ...], intro)
 EN = {
