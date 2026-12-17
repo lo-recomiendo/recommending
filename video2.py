@@ -25,47 +25,48 @@ CACHE = AQUI / "salida" / "broll"
 AMARILLO = (255, 225, 77)
 
 # Qué buscar en Pexels según el producto: (escena del problema, escena del resultado)
-ESCENAS = [
-    (r"chopper|slicer|dicer|spiral|knife|cutting board|peeler|grater", ("chopping vegetables", "fresh salad")),
-    (r"tumbler|bottle|cup|mug|jug|rambler|owala|stanley|yeti|hydro|flask", ("drinking water", "woman drinking water")),
-    (r"lunch|meal prep|bento", ("meal prep", "lunch break")),
-    (r"pantry|organi[sz]|storage|container|bin|rack|shelf|drawer|caddy|basket", ("messy kitchen", "organized pantry")),
-    (r"filter|purif", ("tap water", "glass of water")),
-    (r"pan|pot|skillet|cook|air fryer|instant", ("cooking dinner", "family dinner")),
-    (r"lotion|cream|serum|skin|body", ("skincare routine", "skincare")),
+ESCENAS = [  # (patrón, (consulta problema, consulta resultado), categoría Pixabay)
+    (r"chopper|slicer|dicer|spiral|knife|cutting board|peeler|grater", ("chopping vegetables kitchen", "fresh salad bowl"), "food"),
+    (r"tumbler|bottle|cup|mug|jug|rambler|owala|stanley|yeti|hydro|flask", ("woman drinking water bottle", "person drinking water"), "people"),
+    (r"lunch|meal prep|bento", ("meal prep kitchen", "lunch office"), "food"),
+    (r"pantry|organi[sz]|storage|container|bin|rack|shelf|drawer|caddy|basket", ("messy kitchen", "kitchen pantry"), "people"),
+    (r"filter|purif", ("tap water glass", "glass of water"), "people"),
+    (r"pan|pot|skillet|cook|air fryer|instant", ("cooking dinner kitchen", "family dinner table"), "food"),
+    (r"lotion|cream|serum|skin|body", ("woman skincare", "woman applying cream"), "beauty"),
 ]
-GENERAL = ("busy kitchen", "modern kitchen")
+GENERAL = (("woman kitchen", "modern kitchen"), "people")
 
 
 # ---------- Pexels ----------
 def consultas(nombre):
     n = nombre.lower()
-    for patron, q in ESCENAS:
+    for patron, q, cat in ESCENAS:
         if re.search(patron, n):
-            return q
+            return q, cat
     return GENERAL
 
 
-def broll(consulta, semilla, minimo=4.0):
+def broll(consulta, semilla, minimo=4.0, categoria=""):
     """Video de stock para la consulta: prueba Pexels y luego Pixabay. None si no hay clave o falla."""
-    return _pexels(consulta, semilla, minimo) or _pixabay(consulta, semilla, minimo)
+    return _pexels(consulta, semilla, minimo) or _pixabay(consulta, semilla, minimo, categoria)
 
 
-def _pixabay(consulta, semilla, minimo):
+def _pixabay(consulta, semilla, minimo, categoria=""):
     clave = os.getenv("PIXABAY_API_KEY", "").strip()
     if not clave:
         return None
     CACHE.mkdir(parents=True, exist_ok=True)
     try:
         r = requests.get("https://pixabay.com/api/videos/", timeout=30,
-                         params={"key": clave, "q": consulta, "per_page": 20, "safesearch": "true"})
+                         params={"key": clave, "q": consulta, "per_page": 20, "safesearch": "true",
+                                 "order": "popular", **({"category": categoria} if categoria else {})})
         r.raise_for_status()
         hits = [h for h in r.json().get("hits", []) if h.get("duration", 0) >= minimo]
         if not hits:
             return None
         # prefiere los verticales; si no hay, uno horizontal se recorta al centro
         vert = [h for h in hits if (h["videos"].get("medium") or {}).get("height", 0) > (h["videos"].get("medium") or {}).get("width", 1)]
-        lista = vert or hits
+        lista = (vert or hits)[:5]  # solo los más relevantes
         h = lista[int(hashlib.md5(semilla.encode()).hexdigest(), 16) % len(lista)]
         v = next((h["videos"][k] for k in ("large", "medium", "small") if h["videos"].get(k, {}).get("url")), None)
         if not v:
@@ -331,7 +332,7 @@ def crear_reel_pro(segmentos, imagenes, salida, voz_id, aviso, nombre_producto, 
     salida = Path(salida)
     tmp = salida.with_suffix("")
     tmp.mkdir(parents=True, exist_ok=True)
-    q_problema, q_resultado = consultas(nombre_producto)
+    (q_problema, q_resultado), cat = consultas(nombre_producto)
     semilla = salida.stem
 
     # 1) voces con tiempos
@@ -343,8 +344,8 @@ def crear_reel_pro(segmentos, imagenes, salida, voz_id, aviso, nombre_producto, 
         durs.append(_duracion(a) + (0.35 if i < len(segmentos) - 1 else 0.9))
 
     # 2) fondos: problema (hook), cocina (producto), resultado (cierre)
-    v_problema = broll(q_problema, semilla)
-    v_resultado = broll(q_resultado, semilla + "r")
+    v_problema = broll(q_problema, semilla, categoria=cat)
+    v_resultado = broll(q_resultado, semilla + "r", categoria=cat)
     cut = [preparar(*recorte(im)) for im in imagenes]
     aviso_rgba = recortar_capa(capa_aviso(aviso))
 

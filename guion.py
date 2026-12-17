@@ -12,22 +12,20 @@ DISCLOSURE = {
 
 HOOKS = {
     "es": [
-        "¿Tus gavetas se ven así? Arréglalo en 2 minutos.",
-        "Tu cocina necesita esto y no lo sabías.",
-        "Así se ve una despensa organizada.",
-        "Este hallazgo de Amazon cambia todo.",
-        "Deja de perder espacio en tus gabinetes.",
-        "¿Poco espacio? Esta es la solución.",
-        "El truco de organización que nadie te cuenta.",
+        "Este hallazgo de Amazon te va a encantar.",
+        "No sabías que necesitabas esto.",
+        "Mira por qué todos están comprando esto.",
+        "Lo más buscado en Amazon esta semana.",
+        "Esto te hace la vida más fácil.",
+        "Antes de comprar otro, mira este.",
     ],
     "en": [
-        "Your drawers look like this? Fix it in 2 minutes.",
-        "Your kitchen needs this and you didn't know it.",
-        "This is what an organized pantry looks like.",
-        "This Amazon find changes everything.",
-        "Stop wasting cabinet space. Do this instead.",
-        "Small space? This is the fix.",
-        "The organizing trick nobody tells you about.",
+        "This Amazon find is worth it.",
+        "You didn't know you needed this.",
+        "Here's why everyone is buying this.",
+        "Trending on Amazon right now.",
+        "This makes everyday life easier.",
+        "Before you buy another one, watch this.",
     ],
 }
 
@@ -91,7 +89,7 @@ def _claude(p, idioma):
         f"este producto de Amazon como afiliado.\nProducto: {p['nombre']}\n"
         f"Beneficios reales (de la ficha de Amazon): {p['beneficios']}\n"
         "Contexto: el canal recomienda productos de Amazon para la cocina y organizar el hogar. "
-        "Estructura problema -> solución: el hook nombra un problema real de espacio u orden. "
+        "Estructura problema -> solución: el hook nombra un problema real que ESTE producto resuelve (no hables de espacio u orden si el producto no es de organización). "
         "Reglas: no inventes datos ni precios, no digas que lo has usado, no prometas resultados, frases cortas habladas. "
         "Responde SOLO JSON: {\"hook\": str (máx 12 palabras, que detenga el scroll), "
         "\"puntos\": [3 str de máx 12 palabras], \"cta\": str (invita al link en el perfil), "
