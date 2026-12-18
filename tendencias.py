@@ -188,9 +188,11 @@ def _rainforest(n, excluir):
 
 # ---------------- Bright Data (5,000 registros gratis al mes) ----------------
 BD_COLA = AQUI / "salida" / "cola_brightdata.json"
-BD_PAGINAS_DEF = ",".join([
+BD_PAGINAS_DEF = ",".join([  # solo categorías de cocina y organización: todo lo que sale es del nicho
     "https://www.amazon.com/Best-Sellers-Kitchen-Dining/zgbs/kitchen",
-    "https://www.amazon.com/Best-Sellers-Home-Kitchen/zgbs/home-garden",
+    "https://www.amazon.com/Best-Sellers-Kitchen-Dining-Kitchen-Utensils-Gadgets/zgbs/kitchen/289754",
+    "https://www.amazon.com/Best-Sellers-Home-Kitchen-Kitchen-Storage-Organization/zgbs/home-garden/510136",
+    "https://www.amazon.com/Best-Sellers-Home-Kitchen-Home-Storage-Organization/zgbs/home-garden/3610841",
 ])
 
 
@@ -236,7 +238,7 @@ def _brightdata(n, excluir):
             cola = json.loads(BD_COLA.read_text(encoding="utf-8"))
         except Exception:  # noqa: BLE001
             cola = {}
-    dias, limite = int(os.getenv("DIAS_LISTA", "7")), int(os.getenv("BD_LIMITE", "60"))
+    dias, limite = int(os.getenv("BD_DIAS_LISTA", "4")), int(os.getenv("BD_LIMITE", "60"))
     listas = []
     for url in [u.strip() for u in os.getenv("BD_PAGINAS", BD_PAGINAS_DEF).split(",") if u.strip()]:
         g = cola.get(url)
@@ -258,14 +260,16 @@ def _brightdata(n, excluir):
     for lista in listas:
         v = [x for x in lista if x["asin"] not in excluir and (x.get("rating") or 0) >= min_est
              and (x.get("reviews_count") or 0) >= min_res]
-        if os.getenv("SOLO_NICHO", "1") == "1":
+        if os.getenv("BD_SOLO_NICHO", "0") == "1":
             v = [x for x in v if _es_del_nicho(x.get("title", ""))]
         candidatos.append(v)
     out, i = [], 0
-    while len(out) < n and any(candidatos):  # 2 de cocina por cada 1 de organización
-        c = candidatos[0] if (i % 3 != 2 and candidatos[0]) else next((x for x in candidatos[::-1] if x), [])
-        it = c.pop(0)
+    while len(out) < n and any(candidatos):  # turnándose entre las categorías
+        c = candidatos[i % len(candidatos)]
         i += 1
+        if not c:
+            continue
+        it = c.pop(0)
         if any(o["asin"] == it["asin"] for o in out):
             continue
         fotos = [u for u in (it.get("images") or []) if isinstance(u, str)] or [it.get("image_url") or it.get("image")]
