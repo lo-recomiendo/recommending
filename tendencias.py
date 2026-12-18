@@ -77,7 +77,7 @@ def _nombre(titulo):
 # ---------------- Rainforest ----------------
 COLA = AQUI / "salida" / "cola_tendencias.json"
 CREDITOS = {"quedan": None}
-RESERVA = int(os.getenv("RAINFOREST_RESERVA", "2"))
+RESERVA = int(os.getenv("RAINFOREST_RESERVA", "10"))
 
 
 def _rf(params):
