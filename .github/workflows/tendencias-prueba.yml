@@ -1,0 +1,27 @@
+name: tendencias-prueba
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  prueba:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BRIGHTDATA_API_KEY: ${{ secrets.BRIGHTDATA_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install requests
+      - run: |
+          python - <<'PY'
+          import tendencias, csv
+          vistos = {r["asin"] for r in csv.DictReader(open("productos.csv", encoding="utf-8-sig"))}
+          for p in tendencias._brightdata(6, vistos):
+              print("✓", p["asin"], "|", p["titulo"][:70], "| fotos:", len(p["imagenes"]), "| puntos:", len(p["puntos"]))
+          PY
+      - run: |
+          git config user.name "fabrica-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add -f salida/cola_brightdata.json
+          git commit -m "lista Bright Data" || echo "sin cambios"
+          git pull --rebase && git push
