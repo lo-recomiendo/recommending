@@ -200,7 +200,7 @@ def _bd_descubrir(url, limite):
     import time as _t
     h = {"Authorization": f"Bearer {os.environ['BRIGHTDATA_API_KEY'].strip()}"}
     if url.startswith("http"):
-        modo, entrada = "best_sellers_url", {"url": url}
+        modo, entrada = "best_sellers_url", {"category_url": url}
     else:
         modo, entrada = "keyword", {"keyword": url}
     r = requests.post("https://api.brightdata.com/datasets/v3/scrape", headers=h, timeout=120,
