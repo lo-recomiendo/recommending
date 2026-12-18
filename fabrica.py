@@ -133,13 +133,12 @@ def main():
     if a.accion == "muestra":  # reel + historia de prueba con el último producto, sin publicar nada
         import shutil
         import video2
-        # trae un producto nuevo en tendencia con todas sus fotos (igual que la fábrica diaria)
-        antes = {x["asin"] for x in productos()}
-        tendencias.buscar(1, antes)
-        nuevos = [x for x in productos() if x["asin"] not in antes]
-        if not nuevos:
-            raise SystemExit("no se encontró producto nuevo para la muestra")
-        p = nuevos[0]
+        # usa el último producto ya guardado (no gasta créditos de Rainforest)
+        p = dict(productos()[-1])
+        img = AQUI / "assets" / "productos" / f"{p['asin']}_muestra.jpg"
+        img.parent.mkdir(parents=True, exist_ok=True)
+        tendencias._bajar(p["imagen_url"], img)
+        p["imagenes"] = img.relative_to(AQUI).as_posix()
         idioma = os.getenv("IDIOMA_MUESTRA", "en")
         voz = os.getenv("VOZ_ES", "es-US-PalomaNeural") if idioma == "es" else os.getenv("VOZ_EN", "en-US-AriaNeural")
         os.environ["REELS_PRO"] = "1"
