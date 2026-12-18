@@ -6,6 +6,7 @@ import requests
 LINK_AXI = "https://www.axi.com/int/live-account?promocode=4713528"
 LINK_COPIA = "https://axicom.onelink.me/MfaL/7y2dtuyu"
 LINK_GUIA = "https://lo-recomiendo.github.io/recommending/copia/"
+LINK_GUIA_EN = "https://lo-recomiendo.github.io/recommending/copy/"
 
 
 def _api(metodo):
@@ -16,22 +17,30 @@ def activo():
     return bool(os.environ.get("TELEGRAM_BOT_TOKEN") and os.environ.get("TELEGRAM_CHAT_ID"))
 
 
-def texto(caption):
+def texto(caption, lang="es"):
     """En Telegram los links sí se pueden tocar: cambia 'link en mi perfil' por los links reales."""
-    lineas = [l for l in caption.splitlines() if "link en mi perfil" not in l.lower() and not l.startswith("#")
+    lineas = [l for l in caption.splitlines()
+              if "link en mi perfil" not in l.lower() and "link in my bio" not in l.lower()
+              and "link in bio" not in l.lower() and not l.startswith("#")
               and "t.me/ATAlgoTrading" not in l and "@ATAlgoTradingbot" not in l]
     cuerpo = "\n".join(lineas).strip()
-    links = (f"\n\n🤖 ¿Quieres que el bot opere por ti?\n👉 Abre tu cuenta en Axi: {LINK_AXI}\n"
-             f"📲 Copia la cuenta: {LINK_COPIA}\n"
-             f"📖 Guía paso a paso: {LINK_GUIA}\n"
-             f"💬 ¿Preguntas? Escríbele a @ATAlgoTradingbot")
+    if lang == "en":
+        links = (f"\n\n🇬🇧 English version\n🤖 Want the bot to trade for you?\n👉 Open your Axi account: {LINK_AXI}\n"
+                 f"📲 Copy the account: {LINK_COPIA}\n"
+                 f"📖 Step-by-step guide: {LINK_GUIA_EN}\n"
+                 f"💬 Questions? Message @ATAlgoTradingbot")
+    else:
+        links = (f"\n\n🤖 ¿Quieres que el bot opere por ti?\n👉 Abre tu cuenta en Axi: {LINK_AXI}\n"
+                 f"📲 Copia la cuenta: {LINK_COPIA}\n"
+                 f"📖 Guía paso a paso: {LINK_GUIA}\n"
+                 f"💬 ¿Preguntas? Escríbele a @ATAlgoTradingbot")
     return (cuerpo[: 1024 - len(links) - 5] + links)[:1024]
 
 
-def enviar_video(ruta, caption):
+def enviar_video(ruta, caption, lang="es"):
     with open(ruta, "rb") as f:
         r = requests.post(_api("sendVideo"), data={
-            "chat_id": os.environ["TELEGRAM_CHAT_ID"].strip(), "caption": texto(caption),
+            "chat_id": os.environ["TELEGRAM_CHAT_ID"].strip(), "caption": texto(caption, lang),
             "supports_streaming": "true"}, files={"video": f}, timeout=300)
     d = r.json()
     if not d.get("ok"):

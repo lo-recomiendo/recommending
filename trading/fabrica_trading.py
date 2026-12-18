@@ -122,9 +122,9 @@ def publicar(lang="es"):
     import telegram
     p = json.loads(pend.read_text(encoding="utf-8"))
     errores, mid, link = [], "", ""
-    if telegram.activo() and lang == "es":  # el canal de Telegram es en español
+    if telegram.activo():  # el canal recibe la versión en español y la en inglés
         try:
-            telegram.enviar_video(CARPETA / p["reel"], p["caption"])
+            telegram.enviar_video(CARPETA / p["reel"], p["caption"], lang)
         except Exception as e:  # noqa: BLE001
             errores.append(f"telegram: {e}")
     base = SITIO.rstrip("/") + "/trading/v/"
