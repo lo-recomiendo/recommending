@@ -189,19 +189,26 @@ def _rainforest(n, excluir):
 # ---------------- Bright Data (5,000 registros gratis al mes) ----------------
 BD_COLA = AQUI / "salida" / "cola_brightdata.json"
 BD_PAGINAS_DEF = ",".join([
-    "https://www.amazon.com/gp/movers-and-shakers/kitchen",
-    "https://www.amazon.com/Best-Sellers-Home-Kitchen-Home-Storage-Organization/zgbs/home-garden/3610841",
+    "https://www.amazon.com/Best-Sellers-Kitchen-Dining/zgbs/kitchen",
+    "https://www.amazon.com/Best-Sellers-Home-Kitchen/zgbs/home-garden",
 ])
 
 
 def _bd_descubrir(url, limite):
-    """Productos completos (título, fotos, puntos, estrellas) de una página de tendencia. 1 crédito por producto."""
+    """Productos completos (título, fotos, puntos, estrellas) de una página de tendencia. 1 crédito por producto.
+    Si la url no es una página de Best Sellers, se toma como palabra clave."""
     import time as _t
     h = {"Authorization": f"Bearer {os.environ['BRIGHTDATA_API_KEY'].strip()}"}
+    if url.startswith("http"):
+        modo, entrada = "best_sellers_url", {"url": url}
+    else:
+        modo, entrada = "keyword", {"keyword": url}
     r = requests.post("https://api.brightdata.com/datasets/v3/scrape", headers=h, timeout=120,
                       params={"dataset_id": "gd_l7q7dkf244hwjntr0", "type": "discover_new",
-                              "discover_by": "best_sellers_url", "include_errors": "true", "format": "json"},
-                      json={"input": [{"url": url}], "limit_per_input": limite})
+                              "discover_by": modo, "include_errors": "true", "format": "json"},
+                      json={"input": [entrada], "limit_per_input": limite})
+    if r.status_code == 400:
+        print(f"  ! Bright Data 400 ({modo}): {r.text[:600]}")
     if r.status_code == 202:  # tarda más de 1 minuto: se espera el resultado
         sid = r.json()["snapshot_id"]
         for _ in range(60):
