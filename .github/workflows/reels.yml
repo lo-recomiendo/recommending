@@ -25,7 +25,7 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       IDIOMAS: ${{ vars.IDIOMAS || 'en,en,es' }}
       REELS_POR_DIA: ${{ vars.REELS_POR_DIA || '3' }}
-      REELS_PRO: ${{ vars.REELS_PRO || '0' }}
+      REELS_PRO: ${{ vars.REELS_PRO || '1' }}
       PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
       PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
     steps:

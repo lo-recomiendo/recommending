@@ -73,7 +73,9 @@ def _traducir(textos, idioma):
 
 
 def _plantilla(p, idioma):
-    puntos = _traducir([b.strip() for b in p["beneficios"].split("|") if b.strip()][:3], idioma)
+    limpios = [re.sub(r"\s*\b(not intended|not for|warning|note:|please note|caution)\b.*$", "", b.strip(), flags=re.I)
+               for b in p["beneficios"].split("|")]
+    puntos = _traducir([b for b in limpios if len(b.split()) >= 3][:3], idioma)
     if puntos is None:
         print("  ! sin traducción: uso frases genéricas en español para no mezclar idiomas")
         puntos = GENERICOS.get(idioma, ["Link en la descripción"])
