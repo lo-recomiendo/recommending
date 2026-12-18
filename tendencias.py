@@ -110,7 +110,7 @@ def _listas_guardadas(paginas):
     for url in paginas:
         g = cola.get(url)
         vieja = not g or (date.today() - date.fromisoformat(g["fecha"])).days >= dias
-        if vieja and (CREDITOS["quedan"] is None or CREDITOS["quedan"] > RESERVA):
+        if vieja and (CREDITOS["quedan"] is None or CREDITOS["quedan"] > 0):
             try:
                 lista = _lista_tendencia(url)
                 if lista:
