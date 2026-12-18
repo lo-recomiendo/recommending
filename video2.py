@@ -518,7 +518,7 @@ def crear_historia_pro(reel, salida, texto="LINK IN BIO ↑"):
     png = Path(salida).with_suffix(".png")
     capa.save(png)
     _ff("-ss", f"{inicio:.2f}", "-t", f"{largo:.2f}", "-i", str(reel), "-loop", "1", "-i", str(png),
-        "-filter_complex", f"[0][1]overlay=x=0:y='{int(H * 0.575)}+18*sin(2*PI*t*1.4)':shortest=1,format=yuv420p",
+        "-filter_complex", f"[0][1]overlay=x=0:y='{int(H * 0.50)}+18*sin(2*PI*t*1.4)':shortest=1,format=yuv420p",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-c:a", "aac", "-b:a", "128k",
         "-movflags", "+faststart", str(salida))
     png.unlink(missing_ok=True)
