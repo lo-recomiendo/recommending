@@ -39,7 +39,7 @@ jobs:
         run: |
           git config user.name "fabrica-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add productos.csv salida/registro.csv salida/historias.csv docs/productos.json docs/feed.xml || true
+          git add productos.csv salida/registro.csv salida/historias.csv salida/cola_tendencias.json docs/productos.json docs/feed.xml || true
           git commit -m "reels $(date +%F)" || echo "sin cambios"
           git push
       - uses: actions/upload-artifact@v4

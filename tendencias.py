@@ -75,6 +75,11 @@ def _nombre(titulo):
 
 
 # ---------------- Rainforest ----------------
+COLA = AQUI / "salida" / "cola_tendencias.json"
+CREDITOS = {"quedan": None}
+RESERVA = int(os.getenv("RAINFOREST_RESERVA", "2"))
+
+
 def _rf(params):
     p = {"api_key": os.environ["RAINFOREST_API_KEY"], **params}
     if "url" not in p:  # Rainforest: se usa url O amazon_domain, nunca los dos
@@ -82,7 +87,41 @@ def _rf(params):
     r = requests.get("https://api.rainforestapi.com/request", params=p, timeout=90)
     if r.status_code >= 400:
         raise RuntimeError(f"Rainforest {r.status_code}: {r.text[:200]}")
-    return r.json()
+    d = r.json()
+    q = _g(d, "request_info", "credits_remaining")
+    if q is not None:
+        CREDITOS["quedan"] = q
+        print(f"  · Rainforest: quedan {q} créditos", flush=True)
+    return d
+
+
+def _listas_guardadas(paginas):
+    """Las listas de tendencia se guardan y se reusan 7 días: así se gasta 1 crédito por lista a la semana."""
+    import json
+    from datetime import date
+    cola = {}
+    if COLA.exists():
+        try:
+            cola = json.loads(COLA.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            cola = {}
+    dias = int(os.getenv("DIAS_LISTA", "7"))
+    out = []
+    for url in paginas:
+        g = cola.get(url)
+        vieja = not g or (date.today() - date.fromisoformat(g["fecha"])).days >= dias
+        if vieja and (CREDITOS["quedan"] is None or CREDITOS["quedan"] > RESERVA):
+            try:
+                lista = _lista_tendencia(url)
+                if lista:
+                    g = {"fecha": date.today().isoformat(), "lista": lista}
+                    cola[url] = g
+            except Exception as e:  # noqa: BLE001
+                print(f"  ! {url}: {e} (uso la lista guardada)")
+        out.append(list((g or {}).get("lista", [])))
+    COLA.parent.mkdir(parents=True, exist_ok=True)
+    COLA.write_text(json.dumps(cola, ensure_ascii=False), encoding="utf-8")
+    return out
 
 
 def _lista_tendencia(url):
@@ -102,12 +141,10 @@ def _lista_tendencia(url):
 def _rainforest(n, excluir):
     paginas = [u.strip() for u in os.getenv("PAGINAS_TENDENCIA", PAGINAS_DEF).split(",") if u.strip()]
     candidatos = []
-    for url in paginas:
-        try:
-            lista = _lista_tendencia(url)
-        except Exception as e:  # noqa: BLE001
-            print(f"  ! {url}: {e}")
-            continue
+    min_est, min_res = float(os.getenv("MIN_ESTRELLAS", "4.2")), int(os.getenv("MIN_RESENAS", "200"))
+    for lista in _listas_guardadas(paginas):
+        # filtra con los datos de la lista (gratis) antes de pedir la ficha (cuesta 1 crédito)
+        lista = [x for x in lista if (x.get("rating") or 5) >= min_est and (x.get("ratings_total") or min_res) >= min_res]
         validos = [x for x in lista if x.get("asin") and x["asin"] not in excluir]
         # primero los que son de organización (por el título), luego el resto
         validos.sort(key=lambda x: not _es_del_nicho(x.get("title", "")))
@@ -129,11 +166,15 @@ def _rainforest(n, excluir):
     for item in orden:
         if len(out) >= n:
             break
-        try:
-            prod = _rf({"type": "product", "asin": item["asin"]}).get("product", {})
-        except Exception as e:  # noqa: BLE001
-            print(f"  ! {item['asin']}: {e}")
-            continue
+        prod = {}
+        if CREDITOS["quedan"] is None or CREDITOS["quedan"] > RESERVA:
+            try:
+                prod = _rf({"type": "product", "asin": item["asin"]}).get("product", {})
+            except Exception as e:  # noqa: BLE001
+                print(f"  ! {item['asin']}: {e} (uso los datos de la lista)")
+        if not prod:  # sin créditos: título y foto de la lista, sin gastar nada
+            prod = {"title": item.get("title"), "rating": item.get("rating") or 5,
+                    "ratings_total": item.get("ratings_total") or 10**6, "images": [{"link": item.get("image")}]}
         if (prod.get("rating") or 0) < float(os.getenv("MIN_ESTRELLAS", "4.2")) or \
            (prod.get("ratings_total") or 0) < int(os.getenv("MIN_RESENAS", "200")):
             continue  # evita productos malos: más devoluciones = menos comisión
