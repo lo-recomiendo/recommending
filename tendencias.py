@@ -3,7 +3,8 @@
 Fuentes (FUENTE en .env):
   rainforest -> Movers & Shakers / Best Sellers reales de Amazon (Rainforest API, de pago, 100 llamadas gratis)
   creators   -> Amazon Creators API (gratis, pero Amazon exige 10 ventas en los últimos 30 días)
-  auto       -> usa creators si tienes credenciales; si no, rainforest
+  brightdata -> Bright Data (5,000 registros gratis cada mes)
+  auto       -> creators si tienes credenciales; si no, brightdata; si no, rainforest
   csv        -> no busca nada, tú llenas productos.csv
 """
 import csv
@@ -185,6 +186,87 @@ def _rainforest(n, excluir):
     return out
 
 
+# ---------------- Bright Data (5,000 registros gratis al mes) ----------------
+BD_COLA = AQUI / "salida" / "cola_brightdata.json"
+BD_PAGINAS_DEF = ",".join([
+    "https://www.amazon.com/gp/movers-and-shakers/kitchen",
+    "https://www.amazon.com/Best-Sellers-Home-Kitchen-Home-Storage-Organization/zgbs/home-garden/3610841",
+])
+
+
+def _bd_descubrir(url, limite):
+    """Productos completos (título, fotos, puntos, estrellas) de una página de tendencia. 1 crédito por producto."""
+    import time as _t
+    h = {"Authorization": f"Bearer {os.environ['BRIGHTDATA_API_KEY'].strip()}"}
+    r = requests.post("https://api.brightdata.com/datasets/v3/scrape", headers=h, timeout=120,
+                      params={"dataset_id": "gd_l7q7dkf244hwjntr0", "type": "discover_new",
+                              "discover_by": "best_sellers_url", "include_errors": "true", "format": "json"},
+                      json={"input": [{"url": url}], "limit_per_input": limite})
+    if r.status_code == 202:  # tarda más de 1 minuto: se espera el resultado
+        sid = r.json()["snapshot_id"]
+        for _ in range(60):
+            _t.sleep(10)
+            est = requests.get(f"https://api.brightdata.com/datasets/v3/progress/{sid}", headers=h, timeout=30).json()
+            if est.get("status") == "ready":
+                break
+            if est.get("status") == "failed":
+                raise RuntimeError(f"Bright Data falló: {est}")
+        r = requests.get(f"https://api.brightdata.com/datasets/v3/snapshot/{sid}", headers=h, timeout=120,
+                         params={"format": "json"})
+    if r.status_code >= 400:
+        raise RuntimeError(f"Bright Data {r.status_code}: {r.text[:200]}")
+    d = r.json()
+    filas = d if isinstance(d, list) else d.get("data", [])
+    return [x for x in filas if isinstance(x, dict) and x.get("asin") and not x.get("error")]
+
+
+def _brightdata(n, excluir):
+    import json
+    from datetime import date
+    cola = {}
+    if BD_COLA.exists():
+        try:
+            cola = json.loads(BD_COLA.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            cola = {}
+    dias, limite = int(os.getenv("DIAS_LISTA", "7")), int(os.getenv("BD_LIMITE", "40"))
+    listas = []
+    for url in [u.strip() for u in os.getenv("BD_PAGINAS", BD_PAGINAS_DEF).split(",") if u.strip()]:
+        g = cola.get(url)
+        if not g or (date.today() - date.fromisoformat(g["fecha"])).days >= dias:
+            try:
+                filas = _bd_descubrir(url, limite)
+                print(f"  · Bright Data: {len(filas)} productos de {url}")
+                if filas:
+                    g = {"fecha": date.today().isoformat(), "lista": filas}
+                    cola[url] = g
+            except Exception as e:  # noqa: BLE001
+                print(f"  ! {url}: {e} (uso la lista guardada)")
+        listas.append(list((g or {}).get("lista", [])))
+    BD_COLA.parent.mkdir(parents=True, exist_ok=True)
+    BD_COLA.write_text(json.dumps(cola, ensure_ascii=False), encoding="utf-8")
+
+    min_est, min_res = float(os.getenv("MIN_ESTRELLAS", "4.2")), int(os.getenv("MIN_RESENAS", "200"))
+    candidatos = []
+    for lista in listas:
+        v = [x for x in lista if x["asin"] not in excluir and (x.get("rating") or 0) >= min_est
+             and (x.get("reviews_count") or 0) >= min_res]
+        if os.getenv("SOLO_NICHO", "1") == "1":
+            v = [x for x in v if _es_del_nicho(x.get("title", ""))]
+        candidatos.append(v)
+    out, i = [], 0
+    while len(out) < n and any(candidatos):  # 2 de cocina por cada 1 de organización
+        c = candidatos[0] if (i % 3 != 2 and candidatos[0]) else next((x for x in candidatos[::-1] if x), [])
+        it = c.pop(0)
+        i += 1
+        if any(o["asin"] == it["asin"] for o in out):
+            continue
+        fotos = [u for u in (it.get("images") or []) if isinstance(u, str)] or [it.get("image_url") or it.get("image")]
+        out.append({"asin": it["asin"], "titulo": it.get("title", ""),
+                    "puntos": it.get("features") or [], "imagenes": [u for u in fotos if u][:4]})
+    return out
+
+
 # ---------------- Amazon Creators API ----------------
 def _token():
     r = requests.post("https://api.amazon.com/auth/o2/token", timeout=30, json={
@@ -231,11 +313,23 @@ def buscar(n, excluir):
     if fuente == "csv":
         return 0
     if fuente == "auto":
-        fuente = "creators" if os.getenv("AMAZON_CREDENTIAL_ID") else "rainforest"
+        fuente = ("creators" if os.getenv("AMAZON_CREDENTIAL_ID") else
+                  "brightdata" if os.getenv("BRIGHTDATA_API_KEY") else "rainforest")
     if fuente == "rainforest" and not os.getenv("RAINFOREST_API_KEY"):
         raise SystemExit("Falta RAINFOREST_API_KEY (o AMAZON_CREDENTIAL_ID) en .env")
     print(f"🔎 Buscando {n} productos en tendencia ({fuente})...")
-    items = _creators(n, excluir) if fuente == "creators" else _rainforest(n, excluir)
+    if fuente == "creators":
+        items = _creators(n, excluir)
+    elif fuente == "brightdata":
+        try:
+            items = _brightdata(n, excluir)
+        except Exception as e:  # noqa: BLE001
+            print(f"  ! Bright Data: {e}")
+            items = []
+        if len(items) < n and os.getenv("RAINFOREST_API_KEY"):  # respaldo con lo que quede de Rainforest
+            items += _rainforest(n - len(items), set(excluir) | {x["asin"] for x in items})
+    else:
+        items = _rainforest(n, excluir)
 
     IMGS.mkdir(parents=True, exist_ok=True)
     nuevas = []
