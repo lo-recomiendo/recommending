@@ -23,8 +23,9 @@ jobs:
       AMAZON_CREDENTIAL_ID: ${{ secrets.AMAZON_CREDENTIAL_ID }}
       AMAZON_CREDENTIAL_SECRET: ${{ secrets.AMAZON_CREDENTIAL_SECRET }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      IDIOMAS: ${{ vars.IDIOMAS || 'en,en,es' }}
-      REELS_POR_DIA: ${{ vars.REELS_POR_DIA || '3' }}
+      IDIOMAS: ${{ vars.IDIOMAS || 'en,es,en,es,en,es' }}
+      HORAS_PUBLICACION: ${{ vars.HORAS_PUBLICACION || '08:00,10:30,13:00,15:30,18:00,20:30' }}
+      REELS_POR_DIA: ${{ vars.REELS_POR_DIA || '6' }}
       REELS_PRO: ${{ vars.REELS_PRO || '1' }}
       BRIGHTDATA_API_KEY: ${{ secrets.BRIGHTDATA_API_KEY }}
       PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}

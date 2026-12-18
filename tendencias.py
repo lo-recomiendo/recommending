@@ -229,7 +229,7 @@ def _brightdata(n, excluir):
             cola = json.loads(BD_COLA.read_text(encoding="utf-8"))
         except Exception:  # noqa: BLE001
             cola = {}
-    dias, limite = int(os.getenv("DIAS_LISTA", "7")), int(os.getenv("BD_LIMITE", "40"))
+    dias, limite = int(os.getenv("DIAS_LISTA", "7")), int(os.getenv("BD_LIMITE", "60"))
     listas = []
     for url in [u.strip() for u in os.getenv("BD_PAGINAS", BD_PAGINAS_DEF).split(",") if u.strip()]:
         g = cola.get(url)
