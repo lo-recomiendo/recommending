@@ -138,6 +138,12 @@ def publicar(lang="es"):
             print(f"  ! historia falló: {e}")
     except Exception as e:  # noqa: BLE001
         errores.append(f"instagram: {e}")
+    import youtube
+    if youtube.activo():
+        try:
+            youtube.subir(CARPETA / p["reel"], p["caption"], lang)
+        except Exception as e:  # noqa: BLE001
+            print(f"  ! youtube: {e}")  # no frena Instagram ni Telegram
     for e in errores:
         print(f"  ! {e}")
     nuevo = not REGISTRO.exists()
@@ -157,6 +163,9 @@ if __name__ == "__main__":
     if cmd == "verificar":
         import instagram
         instagram.verificar()
+        import youtube
+        if youtube.activo():
+            youtube.verificar()
     elif cmd == "generar":
         generar(sys.argv[2] if len(sys.argv) > 2 else "educativo", lang=sys.argv[3] if len(sys.argv) > 3 else "es")
     elif cmd == "diario":
