@@ -1,0 +1,33 @@
+name: etsy-semanal
+on:
+  schedule:
+    - cron: "37 10 * * 3"   # miércoles 5:37 am Nueva York; el reel sale a las 11:45 am
+  workflow_dispatch:
+    inputs:
+      modo: { description: "publicar o muestra", default: "muestra" }
+permissions: { contents: write }
+jobs:
+  etsy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}
+      ZERNIO_PROFILE_ID: ${{ secrets.ZERNIO_PROFILE_ID }}
+      ZERNIO_INSTAGRAM_ID: ${{ secrets.ZERNIO_INSTAGRAM_ID }}
+      ZERNIO_YOUTUBE_ID: ${{ secrets.ZERNIO_YOUTUBE_ID }}
+      HORA_ETSY: ${{ vars.HORA_ETSY || '11:45' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -r requirements.txt
+      - run: python etsy_semanal.py ${{ github.event_name == 'workflow_dispatch' && inputs.modo == 'muestra' && 'muestra' || '' }}
+      - run: |
+          git config user.name "fabrica-bot"
+          git config user.email "bot@users.noreply.github.com"
+          for f in salida/etsy_semanal.json docs/muestra/etsy-reel.mp4 docs/muestra/etsy-historia.mp4; do
+            [ -e "$f" ] && git add -f "$f"
+          done
+          git commit -m "etsy semanal" || echo "sin cambios"
+          git pull --rebase --autostash && git push
