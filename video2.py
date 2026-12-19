@@ -501,13 +501,20 @@ def crear_reel_pro(segmentos, imagenes, salida, voz_id, aviso, nombre_producto, 
 def crear_historia_pro(reel, salida, texto="LINK IN BIO ↑"):
     """Historia: el momento del producto (escena 2, ~7 s) con una flecha animada hacia la bio."""
     reel = Path(reel)
-    inicio, largo = 0.0, 7.0
+    # se corta justo en el cambio de escena para que la voz nunca quede a mitad de frase
+    inicio, largo = 0.0, _duracion(reel)
     meta = reel.with_suffix(".json")
     if meta.exists():
         m = json.loads(meta.read_text(encoding="utf-8"))
-        if len(m["escenas"]) > 1:
-            inicio = m["escenas"][1]
-            largo = min(9.0, sum(m["duraciones"][1:3]))
+        esc, dur = m["escenas"], m["duraciones"]
+        if len(esc) > 2:
+            inicio, largo, k = esc[1], 0.0, 1
+            while k < len(dur) - 1 and (largo < 7.0 or k < 2):  # al menos la escena del producto, ~7-15 s
+                if largo + dur[k] > 15.0 and largo > 0:
+                    break
+                largo += dur[k]
+                k += 1
+    fade = max(0.0, largo - 0.35)
     capa = Image.new("RGBA", (W, 260), (0, 0, 0, 0))
     d = ImageDraw.Draw(capa)
     f = _fuente(64)
@@ -518,7 +525,8 @@ def crear_historia_pro(reel, salida, texto="LINK IN BIO ↑"):
     png = Path(salida).with_suffix(".png")
     capa.save(png)
     _ff("-ss", f"{inicio:.2f}", "-t", f"{largo:.2f}", "-i", str(reel), "-loop", "1", "-i", str(png),
-        "-filter_complex", f"[0][1]overlay=x=0:y='{int(H * 0.50)}+18*sin(2*PI*t*1.4)':shortest=1,format=yuv420p",
+        "-filter_complex", f"[0:v][1]overlay=x=0:y='{int(H * 0.50)}+18*sin(2*PI*t*1.4)':shortest=1,format=yuv420p[v];"
+        f"[0:a]afade=t=out:st={fade:.2f}:d=0.35[a]", "-map", "[v]", "-map", "[a]",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-c:a", "aac", "-b:a", "128k",
         "-movflags", "+faststart", str(salida))
     png.unlink(missing_ok=True)

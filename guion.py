@@ -46,31 +46,48 @@ GENERICOS = {
 }
 
 
-def _traducir(textos, idioma):
-    """Traduce los beneficios (que vienen de Amazon en inglés) al idioma del reel.
+_INGLES = set("the and with for your you to of is are this that it in on from keeps made easy perfect".split())
 
-    Prueba Google dos veces y luego MyMemory. Si todo falla devuelve None (nunca el texto en inglés)."""
+
+def _parece_ingles(texto):
+    w = re.findall(r"[a-záéíóúñ]+", texto.lower())
+    return bool(w) and sum(x in _INGLES for x in w) / len(w) >= 0.15
+
+
+def _traducir(textos, idioma):
+    """Traduce los beneficios (que vienen de Amazon en inglés) al idioma del reel, frase por frase.
+
+    Cada frase prueba Google, otra vez Google y MyMemory; solo se acepta si ya no parece inglés.
+    Las frases que no se logran traducir se reemplazan por frases genéricas (nunca se deja inglés)."""
     if idioma == "en" or not textos:
         return textos
     import time
-    intentos = []
+    proveedores = []
     try:
         from deep_translator import GoogleTranslator, MyMemoryTranslator
-        intentos = [lambda: GoogleTranslator(source="en", target=idioma),
-                    lambda: GoogleTranslator(source="en", target=idioma),
-                    lambda: MyMemoryTranslator(source="en-US", target="es-MX" if idioma == "es" else idioma)]
+        proveedores = [lambda: GoogleTranslator(source="en", target=idioma),
+                       lambda: GoogleTranslator(source="en", target=idioma),
+                       lambda: MyMemoryTranslator(source="en-US", target="es-MX" if idioma == "es" else idioma)]
     except Exception as e:  # noqa: BLE001
         print(f"  ! traductor no disponible ({e})")
-    for n, crear in enumerate(intentos):
-        try:
-            t = crear()
-            out = [t.translate(x) or "" for x in textos]
-            if all(out) and any(a.strip().lower() != b.strip().lower() for a, b in zip(out, textos)):
-                return out
-        except Exception as e:  # noqa: BLE001
-            print(f"  ! traducción intento {n + 1} falló ({e})")
-        time.sleep(3)
-    return None
+    out, genericos = [], list(GENERICOS.get(idioma, []))
+    for x in textos:
+        hecho = None
+        for n, crear in enumerate(proveedores):
+            try:
+                t = (crear().translate(x) or "").strip()
+                if t and t.lower() != x.strip().lower() and not _parece_ingles(t):
+                    hecho = t
+                    break
+            except Exception as e:  # noqa: BLE001
+                print(f"  ! traducción intento {n + 1} falló ({e})")
+            time.sleep(2)
+        if not hecho:
+            print(f"  ! no se pudo traducir: {x[:50]} (uso frase genérica)")
+            hecho = genericos.pop(0) if genericos else None
+        if hecho:
+            out.append(hecho)
+    return out or None
 
 
 def _plantilla(p, idioma):
@@ -128,6 +145,9 @@ def crear_guion(p, idioma="en"):
             g = _claude(p, idioma)
         except Exception as e:  # noqa: BLE001
             print(f"  ! IA falló ({e}); uso plantilla")
+    if g and idioma != "en" and any(_parece_ingles(x) for x in [g["hook"], *g["puntos"], g["cta"]]):
+        print("  ! la IA mezcló inglés; uso plantilla")
+        g = None
     if not g:
         g = _plantilla(p, idioma)
 
