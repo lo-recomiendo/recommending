@@ -166,8 +166,11 @@ def main():
         return
 
     if a.accion in ("buscar", "auto"):
-        vistos = {p["asin"] for p in productos()}
-        pendientes_ya = [p for p in productos() if p["asin"] not in ya_hechos()]
+        publicados = zernio.asins_recientes() if os.getenv("ZERNIO_API_KEY") else set()
+        if publicados:
+            print(f"  · {len(publicados)} productos ya publicados en Zernio (no se repiten)")
+        vistos = {p["asin"] for p in productos()} | publicados
+        pendientes_ya = [p for p in productos() if p["asin"] not in ya_hechos() | publicados]
         falta = a.max if a.accion == "buscar" else max(0, a.max - len(pendientes_ya))
         if falta:
             tendencias.buscar(falta, vistos)
@@ -179,7 +182,10 @@ def main():
     idiomas = [x.strip() for x in os.getenv("IDIOMAS", os.getenv("IDIOMA", "en,en,es")).split(",") if x.strip()]
     voces = {"en": os.getenv("VOZ_EN", "en-US-AriaNeural"), "es": os.getenv("VOZ_ES", "es-US-PalomaNeural")}
     (AQUI / "salida").mkdir(exist_ok=True)
-    pendientes = [p for p in productos() if p["asin"] not in ya_hechos()][: a.max]
+    hechos = ya_hechos()
+    if os.getenv("ZERNIO_API_KEY") and a.accion == "publicar":
+        hechos = hechos | zernio.asins_recientes()
+    pendientes = [p for p in productos() if p["asin"] not in hechos][: a.max]
     if not pendientes:
         print("Nada nuevo en productos.csv")
         return

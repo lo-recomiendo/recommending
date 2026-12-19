@@ -18,6 +18,26 @@ def cuentas():
     return data.get("accounts", data) if isinstance(data, dict) else data
 
 
+def asins_recientes(paginas=3):
+    """ASINs de Amazon que ya aparecen en publicaciones de Zernio (para nunca repetir un producto)."""
+    import re
+    out = set()
+    for pag in range(1, paginas + 1):
+        try:
+            r = requests.get(f"{BASE}/posts", headers=_h(), params={"page": pag, "limit": 100}, timeout=30)
+            r.raise_for_status()
+            d = r.json()
+        except Exception as e:  # noqa: BLE001
+            print(f"  ! no pude leer publicaciones de Zernio ({e})")
+            break
+        posts = d.get("posts", d.get("data", [])) if isinstance(d, dict) else d
+        if not posts:
+            break
+        for x in posts:
+            out |= set(re.findall(r"/dp/([A-Z0-9]{10})", str(x.get("content", ""))))
+    return out
+
+
 def subir_video(ruta: Path) -> str:
     """Pide URL prefirmada, sube el MP4 y devuelve la URL pública."""
     r = requests.post(f"{BASE}/media/presign", headers=_h(),
