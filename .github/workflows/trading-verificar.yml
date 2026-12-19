@@ -22,6 +22,7 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install requests
       - run: python -c "import sys; sys.path.insert(0,'trading'); import instagram; instagram.verificar()"
+      - run: python -c "import sys; sys.path.insert(0,'trading'); import youtube; youtube.verificar() if youtube.activo() else print('YouTube sin configurar')"
       - run: python trading/stats.py
       - if: env.TELEGRAM_BOT_TOKEN != ''
         run: python -c "import sys; sys.path.insert(0,'trading'); import telegram; telegram.grupos()"
