@@ -130,11 +130,11 @@ def crear_historia(reel, salida, texto="LINK IN BIO ↑"):
     tmp = salida.with_suffix(".png")
     capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(capa)
-    f = _fuente(64)
+    f = _fuente(46)
     w = d.textlength(texto, font=f)
-    x0, y0 = (W - w) / 2 - 40, int(H * 0.585)
-    d.rounded_rectangle((x0, y0, x0 + w + 80, y0 + 110), 55, fill="#FFE14D")
-    d.text((W / 2, y0 + 55), texto, font=f, fill="#0E2433", anchor="mm")
+    x0, y0 = (W - w) / 2 - 30, 210  # arriba, debajo del nombre de la cuenta
+    d.rounded_rectangle((x0, y0, x0 + w + 60, y0 + 80), 40, fill=(255, 225, 77, 235))
+    d.text((W / 2, y0 + 40), texto, font=f, fill="#0E2433", anchor="mm")
     capa.save(tmp)
     _ff("-i", str(reel), "-i", str(tmp), "-filter_complex", "[0][1]overlay=0:0,format=yuv420p",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-c:a", "copy",

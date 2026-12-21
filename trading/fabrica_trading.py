@@ -37,11 +37,11 @@ def _estado():
 def historia(reel, salida):
     capa = Image.new("RGBA", (render.W, render.H), (0, 0, 0, 0))
     d = ImageDraw.Draw(capa)
-    txt, f = render.T("LINK EN MI PERFIL ↑", "LINK IN MY BIO ↑"), render.F(60)
+    txt, f = render.T("LINK EN MI PERFIL ↑", "LINK IN MY BIO ↑"), render.F(44)
     w = d.textlength(txt, font=f)
-    y = 1640
-    d.rounded_rectangle(((render.W - w) / 2 - 46, y, (render.W + w) / 2 + 46, y + 112), 56, fill=render.ORO)
-    d.text((render.W / 2, y + 56), txt, font=f, fill="#0E1420", anchor="mm")
+    y = 210  # arriba, debajo del nombre de la cuenta: no tapa gráficos ni textos
+    d.rounded_rectangle(((render.W - w) / 2 - 30, y, (render.W + w) / 2 + 30, y + 80), 40, fill=render.ORO)
+    d.text((render.W / 2, y + 40), txt, font=f, fill="#0E1420", anchor="mm")
     png = salida.with_suffix(".png")
     capa.save(png)
     render._ff("-i", str(reel), "-i", str(png), "-filter_complex", "[0][1]overlay=0:0,format=yuv420p",

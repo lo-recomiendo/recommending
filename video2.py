@@ -515,17 +515,17 @@ def crear_historia_pro(reel, salida, texto="LINK IN BIO ↑"):
                 largo += dur[k]
                 k += 1
     fade = max(0.0, largo - 0.35)
-    capa = Image.new("RGBA", (W, 260), (0, 0, 0, 0))
+    # letrero arriba, justo debajo del nombre de la cuenta (no tapa el producto ni los subtítulos)
+    capa = Image.new("RGBA", (W, 150), (0, 0, 0, 0))
     d = ImageDraw.Draw(capa)
-    f = _fuente(64)
+    f = _fuente(46)
     w = d.textlength(texto, font=f)
-    d.rounded_rectangle(((W - w) / 2 - 40, 120, (W + w) / 2 + 40, 230), 55, fill="#FFE14D")
-    d.text((W / 2, 175), texto, font=f, fill="#0E2433", anchor="mm")
-    d.polygon([(W / 2 - 40, 100), (W / 2 + 40, 100), (W / 2, 30)], fill="#FFE14D")
+    d.rounded_rectangle(((W - w) / 2 - 30, 40, (W + w) / 2 + 30, 120), 40, fill=(255, 225, 77, 235))
+    d.text((W / 2, 80), texto, font=f, fill="#0E2433", anchor="mm")
     png = Path(salida).with_suffix(".png")
     capa.save(png)
     _ff("-ss", f"{inicio:.2f}", "-t", f"{largo:.2f}", "-i", str(reel), "-loop", "1", "-i", str(png),
-        "-filter_complex", f"[0:v][1]overlay=x=0:y='{int(H * 0.50)}+18*sin(2*PI*t*1.4)':shortest=1,format=yuv420p[v];"
+        "-filter_complex", f"[0:v][1]overlay=x=0:y='170+8*sin(2*PI*t*1.4)':shortest=1,format=yuv420p[v];"
         f"[0:a]afade=t=out:st={fade:.2f}:d=0.35[a]", "-map", "[v]", "-map", "[a]",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-c:a", "aac", "-b:a", "128k",
         "-movflags", "+faststart", str(salida))
