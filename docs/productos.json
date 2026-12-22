@@ -1,5 +1,77 @@
 [
  {
+  "asin": "B0G8HTRKQG",
+  "nombre": "Astercook Knife Set",
+  "beneficios": [
+   "【AESTHETIC KITCHEN UPGRADE】 Warm wood grain handles and a sleek black knife",
+   "【SMARTER 4-HOLE KNIFE BLOCK】 Unlike traditional wooden blocks that trap moisture and",
+   "【SHARP & RUST-RESISTANT】 Each blade in this Kitchen Utility Knives set is"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/71pXCyJvKNL._AC_SL1500_.jpg",
+  "link": "https://www.amazon.com/dp/B0G8HTRKQG?tag=recommending03-20",
+  "fecha": "2026-12-22"
+ },
+ {
+  "asin": "B0GWCGDW49",
+  "nombre": "Astercook Cooking Spoon",
+  "beneficios": [
+   "All-In-One Spoonula Set For Everyday Cooking：Designed as a spoon, spatula, scraper, and",
+   "Gentle On Nonstick Cookware, Sturdy For Daily Use: Soft silicone heads are",
+   "Wide Spoon Head With Flexible Scraping Edge: The deep spoon-shaped head holds"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/71iCcD-ZCZL._AC_SL1500_.jpg",
+  "link": "https://www.amazon.com/dp/B0GWCGDW49?tag=recommending03-20",
+  "fecha": "2026-12-22"
+ },
+ {
+  "asin": "B0028JURDQ",
+  "nombre": "FoodSaver Custom Length Vacuum Sealer Bags Multipack",
+  "beneficios": [
+   "Proudly manufactured in the United States",
+   "Preserves food freshness for weeks, not days",
+   "Cut the roll to your desired length for a bespoke storage solution"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/81cRtnJvHoL._AC_SL1500_.jpg",
+  "link": "https://www.amazon.com/dp/B0028JURDQ?tag=recommending03-20",
+  "fecha": "2026-12-22"
+ },
+ {
+  "asin": "B0CBCRC1RK",
+  "nombre": "Owala Marvel FreeSip Stainless Steel Water Bottle",
+  "beneficios": [
+   "The Owala FreeSip 24 oz waterbottle spout lets you sip upright through",
+   "The convenient carry loop doubles as a lock to help prevent accidental",
+   "Triple-wall insulated stainless steel keeps drinks cold throughout the day. Not intended"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/61WgU2-lb7L._AC_SL1500_.jpg",
+  "link": "https://www.amazon.com/dp/B0CBCRC1RK?tag=recommending03-20",
+  "fecha": "2026-12-22"
+ },
+ {
+  "asin": "B00S93EQUK",
+  "nombre": "Alpha Grillers Meat Thermometer Digital",
+  "beneficios": [
+   "Instant Read Meat Thermometer Our instant read thermometer features a temperature probe",
+   "Multi-Use From bbq thermometer to baking thermometer, our digital food thermometer for",
+   "Easy-Read Digital Thermometer For Cooking Large instant thermometer dial with bright blue"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/81QdFq6WSiL._AC_SL1500_.jpg",
+  "link": "https://www.amazon.com/dp/B00S93EQUK?tag=recommending03-20",
+  "fecha": "2026-12-22"
+ },
+ {
+  "asin": "B08F2PWT72",
+  "nombre": "KitchenAid Variable Speed Corded Hand Blender",
+  "beneficios": [
+   "Removable 8\" Blending Arm, with 4-point stainless steel blade that quickly blends",
+   "Take control over your recipes with the easy-to-use variable speed trigger switch",
+   "US Patented removable pan guard to help protect your cookware when blending"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/5186lknYkuL._AC_SL1500_.jpg",
+  "link": "https://www.amazon.com/dp/B08F2PWT72?tag=recommending03-20",
+  "fecha": "2026-12-22"
+ },
+ {
   "asin": "B00151WA06",
   "nombre": "Microplane Premium Classic Series Zester 18/8",
   "beneficios": [
