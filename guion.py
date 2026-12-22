@@ -41,9 +41,45 @@ HASHTAGS_IDIOMA = {"es": "#organizacion #ideasparaelhogar #hogar", "en": ""}
 
 # Si ningún traductor responde, nunca se mezcla inglés: se usan estas frases en español
 GENERICOS = {
-    "es": ["Te ayuda a mantener todo en orden", "Aprovecha mejor el espacio de tu casa",
+    "es": ["Muy práctico para el día a día en casa", "Tiene excelentes reseñas en Amazon",
            "Mira todos los detalles en el link"],
 }
+
+# Tipo de producto -> (nombre en español, 3 frases propias). Se usa para que el reel en español
+# siempre hable del producto correcto aunque el traductor gratis falle.
+TIPOS = [
+    (r"thermometer", "este termómetro de cocina", ["Mide la temperatura de la carne en segundos", "Cocina en su punto sin adivinar", "Fácil de leer y de limpiar"]),
+    (r"vacuum seal|sealer bag", "estas bolsas para sellar al vacío", ["Conservan la comida fresca por más tiempo", "Evitan que se queme en el congelador", "Las cortas del tamaño que necesitas"]),
+    (r"knife set|knives|knife", "este juego de cuchillos", ["Cortes precisos y limpios", "Mangos cómodos y seguros", "Todo lo que necesitas para cocinar"]),
+    (r"zester|grater", "este rallador", ["Ralla limón, queso y ajo en segundos", "Hoja muy afilada que no se tapa", "Fácil de lavar"]),
+    (r"skewer", "estos palitos de bambú para brochetas", ["Perfectos para brochetas y parrillas", "También sirven para frutas y postres", "Vienen muchos en un solo paquete"]),
+    (r"hand blender|immersion blender", "esta batidora de mano", ["Licúa sopas y salsas directo en la olla", "Varias velocidades fáciles de controlar", "Se desarma para lavarla"]),
+    (r"blender", "esta licuadora", ["Batidos y salsas en segundos", "Potente y fácil de usar", "Se limpia rápido"]),
+    (r"ice cream", "esta máquina de helados", ["Haz helado casero cuando quieras", "Tú eliges los ingredientes", "Muy fácil de usar"]),
+    (r"water bottle|tumbler|bottle|cup|mug|owala|stanley|yeti|hydrojug", "esta botella térmica", ["Mantiene tus bebidas frías por horas", "Tapa que no se derrama", "Ideal para el trabajo o el gimnasio"]),
+    (r"under sink|organizer|organiser|storage|bin|basket|rack|shelf|caddy|drawer", "este organizador", ["Ordena tus cosas en minutos", "Aprovecha cada rincón", "Se ve limpio y bonito"]),
+    (r"container|jar|canister", "estos envases para guardar comida", ["Mantienen tus alimentos frescos", "Ves todo lo que tienes de un vistazo", "Se apilan y ahorran espacio"]),
+    (r"dip clip|sauce", "este soporte para salsas", ["Pon tu salsa en el auto sin regarla", "Se engancha a la rejilla del aire", "Práctico y fácil de limpiar"]),
+    (r"spoon|spatula|utensil|ladle|tongs|turner", "este utensilio de cocina", ["Resistente al calor", "No raya tus ollas", "Cómodo de usar todos los días"]),
+    (r"cutting board", "esta tabla para picar", ["Superficie amplia para cortar", "Fácil de limpiar", "Protege tu mesón"]),
+    (r"air fryer", "esta freidora de aire", ["Comida crujiente con poco aceite", "Cocina rápido y fácil", "Se limpia sin complicaciones"]),
+    (r"pan|skillet|pot|cookware|dutch oven", "esta sartén u olla", ["Cocina parejo y rápido", "Muy fácil de limpiar", "Para usar todos los días"]),
+    (r"coffee|espresso|frother", "este accesorio para café", ["Tu café como en la cafetería", "Rápido y fácil de usar", "Ideal para cada mañana"]),
+    (r"chopper|slicer|dicer|mandoline|peeler", "este picador de verduras", ["Pica verduras en segundos", "Cortes parejos sin esfuerzo", "Ahorra tiempo en la cocina"]),
+    (r"opener", "este abridor", ["Abre frascos y botellas sin esfuerzo", "Ideal para manos cansadas", "Pequeño y fácil de guardar"]),
+    (r"scale", "esta balanza de cocina", ["Mide tus porciones con precisión", "Ideal para recetas y repostería", "Fácil de leer"]),
+    (r"timer", "este temporizador de cocina", ["No se te vuelve a quemar nada", "Fácil de programar", "Alarma clara y fuerte"]),
+    (r"towel|cloth|sponge|brush|scrub", "este artículo de limpieza", ["Limpia mejor y más rápido", "Dura mucho más", "Fácil de lavar"]),
+    (r"lotion|cream|serum|skin", "esta crema para el cuerpo", ["Hidrata tu piel todo el día", "Textura suave que no deja grasa", "Con muy buenas reseñas"]),
+]
+
+
+def tipo_es(nombre):
+    n = nombre.lower()
+    for patron, nom, frases in TIPOS:
+        if re.search(patron, n):
+            return nom, frases
+    return None, None
 
 
 _INGLES = set("the and with for your you to of is are this that it in on from keeps made easy perfect".split())
@@ -54,7 +90,7 @@ def _parece_ingles(texto):
     return bool(w) and sum(x in _INGLES for x in w) / len(w) >= 0.15
 
 
-def _traducir(textos, idioma):
+def _traducir(textos, idioma, respaldo=None):
     """Traduce los beneficios (que vienen de Amazon en inglés) al idioma del reel, frase por frase.
 
     Cada frase prueba Google, otra vez Google y MyMemory; solo se acepta si ya no parece inglés.
@@ -70,7 +106,7 @@ def _traducir(textos, idioma):
                        lambda: MyMemoryTranslator(source="en-US", target="es-MX" if idioma == "es" else idioma)]
     except Exception as e:  # noqa: BLE001
         print(f"  ! traductor no disponible ({e})")
-    out, genericos = [], list(GENERICOS.get(idioma, []))
+    out, genericos = [], list(respaldo or GENERICOS.get(idioma, []))
     for x in textos:
         hecho = None
         for n, crear in enumerate(proveedores):
@@ -93,12 +129,23 @@ def _traducir(textos, idioma):
 def _plantilla(p, idioma):
     limpios = [re.sub(r"\s*\b(not intended|not for|warning|note:|please note|caution)\b.*$", "", b.strip(), flags=re.I)
                for b in p["beneficios"].split("|")]
-    puntos = _traducir([b for b in limpios if len(b.split()) >= 3][:3], idioma)
-    if puntos is None:
-        print("  ! sin traducción: uso frases genéricas en español para no mezclar idiomas")
-        puntos = GENERICOS.get(idioma, ["Link en la descripción"])
-    hook = random.choice(HOOKS[idioma]).format(nombre=p["nombre"].lower())
-    caption = f"{p['nombre']} 🔥\n" + "\n".join(f"✅ {x}" for x in puntos)
+    nombre_es, frases_es = tipo_es(p["nombre"]) if idioma == "es" else (None, None)
+    # frases cortas de Amazon (las largas suenan raras al traducirlas)
+    cortas = [re.split(r"[.;:—–]| - ", b)[0].strip() for b in limpios if len(b.split()) >= 3]
+    cortas = [" ".join(c.split()[:14]) for c in cortas]
+    puntos = _traducir(cortas[:3], idioma, respaldo=frases_es)
+    if not puntos or len(puntos) < 3:
+        print("  ! traducción incompleta: completo con frases del tipo de producto")
+        extra = frases_es or GENERICOS.get(idioma, ["Link en la descripción"])
+        puntos = (puntos or []) + [x for x in extra if x not in (puntos or [])]
+        puntos = puntos[:3]
+    if nombre_es:  # el gancho siempre nombra el producto
+        hook = random.choice([f"Mira {nombre_es} de Amazon.", f"{nombre_es[0].upper() + nombre_es[1:]} te {'van' if nombre_es.split()[0] in ('estas', 'estos') else 'va'} a encantar.",
+                              f"Tienes que ver {nombre_es}."])
+    else:
+        hook = random.choice(HOOKS[idioma]).format(nombre=p["nombre"].lower())
+    titulo = f"{p['nombre']} ({nombre_es.split(' ', 1)[1]})" if nombre_es else p["nombre"]
+    caption = f"{titulo} 🔥\n" + "\n".join(f"✅ {x}" for x in puntos)
     return {"hook": hook, "puntos": puntos, "cta": CTA[idioma], "caption": caption}
 
 
