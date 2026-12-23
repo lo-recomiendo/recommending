@@ -265,7 +265,8 @@ def educativo(indice):
     nxt = EN[ES.TEMAS[ES.indice_tema(indice + 1)][0]][0]
     from graficos import Grafico
     from render import CTAEdu
-    graf = ES.GRAFICOS.get(es_title, {})
+    from lecciones import ampliar
+    steps, graf = ampliar(es_title, steps, "en", ES.GRAFICOS.get(es_title, {}))
     scenes = [Titulo(title.rstrip("?") + ".", titulo=title, sub=NOMBRE)]
     scenes += [Grafico(v, cuerpo=t, tipo=graf[k]) if k in graf else Texto(v, cuerpo=t) for k, (v, t) in enumerate(steps)]
     scenes += [CTAEdu(f"Tomorrow you learn: {nxt.rstrip('?')}. And if you want the bot to trade for you, open your "

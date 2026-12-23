@@ -120,7 +120,8 @@ def educativo(indice):
     titulo, pasos, intro = TEMAS[indice_tema(indice)]
     escenas = [Titulo(titulo.replace("¿", "").replace("?", "") + ".", titulo=titulo, sub=NOMBRE)]
     from graficos import Grafico
-    graf = GRAFICOS.get(titulo, {})
+    from lecciones import ampliar
+    pasos, graf = ampliar(titulo, pasos, "es", GRAFICOS.get(titulo, {}))
     escenas += [Grafico(v, cuerpo=t, tipo=graf[k]) if k in graf else Texto(v, cuerpo=t)
                 for k, (v, t) in enumerate(pasos)]
     siguiente = TEMAS[indice_tema(indice + 1)][0]
