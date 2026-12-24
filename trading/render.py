@@ -250,6 +250,7 @@ def crear(escenas, salida):
         audios.append(a)
         durs.append(_duracion(a) + 0.45)
     durs[-1] += 0.8
+    crear.duraciones = list(durs)  # para armar capítulos en videos largos
 
     # audio: cada voz rellenada con silencio hasta su duración
     partes = []

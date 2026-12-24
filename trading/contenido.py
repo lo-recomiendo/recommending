@@ -480,7 +480,9 @@ def _por_titulo(lista):
     return {t[0]: t for t in lista}
 
 
-_todos = _por_titulo(TEMAS + BASICOS + ALGO)
+import nuevos as _nuevos
+
+_todos = _por_titulo(TEMAS + BASICOS + ALGO + _nuevos.TEMAS_ES)
 _ORDEN = [
     "¿Qué es el trading?", "¿Qué es el trading algorítmico?", "Tu cuenta, a tu nombre", "Algorítmico vs. manual",
     "¿Qué es el XAUUSD?", "Cómo opera el bot", "No opera todos los días", "Sin rejilla ni martingala",
@@ -497,6 +499,15 @@ _ORDEN = [
 _faltan = [t for t in _ORDEN if t not in _todos]
 assert not _faltan, _faltan
 # índices 0 y 1 ya se publicaron ("¿Qué es el copy trading?"); el plan empieza en el índice 2
+# temas nuevos de alto interés: intercalados desde la posición 10 (uno nuevo, uno de los que siguían)
+_resto = _ORDEN[10:]
+_mezcla = []
+for _k, _t in enumerate(_nuevos.TEMAS_ES):
+    _mezcla.append(_t[0])
+    if _k < len(_resto):
+        _mezcla.append(_resto[_k])
+_mezcla += _resto[len(_nuevos.TEMAS_ES):]
+_ORDEN[:] = _ORDEN[:10] + _mezcla
 TEMAS[:] = [_todos["¿Qué es el copy trading?"]] * 2 + [_todos[t] for t in _ORDEN]
 
 
@@ -516,3 +527,4 @@ GRAFICOS = {
     "Noticias y oro": {1: "noticia"},
     "¿Qué es un breakout?": {0: "rango", 1: "breakout_up", 2: "falso"},
 }
+GRAFICOS.update(_nuevos.GRAFICOS)

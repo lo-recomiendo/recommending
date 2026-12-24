@@ -1,0 +1,30 @@
+# Clase semanal (video largo de ~6 min) de AT Algo en YouTube: domingos 6:13 pm Nueva York, en español e inglés
+name: trading-clase
+on:
+  schedule:
+    - cron: "13 23 * * 0"
+  workflow_dispatch:
+    inputs:
+      subir: { description: "si = subir a YouTube; no = solo crear", default: "si" }
+permissions:
+  contents: read
+concurrency: { group: trading, cancel-in-progress: false }
+jobs:
+  clase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      EXTRA: ${{ inputs.subir == 'no' && '--sin-subir' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -r trading/requirements.txt
+      - run: python trading/clase.py es $EXTRA
+      - run: python trading/clase.py en $EXTRA
+      - uses: actions/upload-artifact@v4
+        with: { name: clase, path: salida/clase-*.mp4, retention-days: 7 }

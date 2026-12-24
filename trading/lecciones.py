@@ -579,6 +579,10 @@ EXTRA = {
           "One market: deep focus, concentrated risk")], {1: "breakout_up"}),
 }
 
+from nuevos import EXTRA as _EXTRA_NUEVOS  # noqa: E402
+
+EXTRA.update(_EXTRA_NUEVOS)
+
 RESUMEN = {"es": "En resumen", "en": "Quick recap"}
 PREGUNTA = {
     "es": ("¿Te quedó alguna duda? Déjala en los comentarios y la respondo en otro video.",

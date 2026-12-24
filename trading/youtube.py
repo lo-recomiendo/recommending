@@ -30,11 +30,11 @@ def titulo_de(caption):
     return t if len(t) <= 100 else primera[:91].rstrip() + "… #shorts"
 
 
-def subir(ruta, caption, lang="es"):
-    """Sube el video como Short público. Devuelve el link del video."""
+def subir(ruta, caption, lang="es", titulo=None, short=True):
+    """Sube el video (Short por defecto, o video normal con short=False). Devuelve el link."""
     tok = _token()
     meta = {
-        "snippet": {"title": titulo_de(caption), "description": caption[:4900],
+        "snippet": {"title": titulo or titulo_de(caption), "description": caption[:4900],
                     "categoryId": "27",  # Educación
                     "defaultLanguage": lang, "defaultAudioLanguage": lang,
                     "tags": ["trading", "algorithmic trading", "copy trading", "gold", "XAUUSD", "trading bot"]},
@@ -53,8 +53,9 @@ def subir(ruta, caption, lang="es"):
         raise RuntimeError(f"YouTube subida {up.status_code}: {up.text[:300]}")
     vid = up.json()["id"]
     estado = up.json().get("status", {}).get("privacyStatus", "")
-    print(f"  ✓ YouTube: https://youtube.com/shorts/{vid} ({estado})")
-    return f"https://youtube.com/shorts/{vid} ({estado})"
+    url = f"https://youtube.com/shorts/{vid}" if short else f"https://youtu.be/{vid}"
+    print(f"  ✓ YouTube: {url} ({estado})")
+    return f"{url} ({estado})"
 
 
 def verificar():
