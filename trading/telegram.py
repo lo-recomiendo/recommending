@@ -7,6 +7,7 @@ LINK_AXI = "https://www.axi.com/int/live-account?promocode=4713528"
 LINK_COPIA = "https://axicom.onelink.me/MfaL/7y2dtuyu"
 LINK_GUIA = "https://lo-recomiendo.github.io/recommending/copia/"
 LINK_GUIA_EN = "https://lo-recomiendo.github.io/recommending/copy/"
+CODIGO_DARWINEX = "DWZ2336530MGM"
 
 
 def _api(metodo):
@@ -35,6 +36,26 @@ def texto(caption, lang="es"):
                  f"📖 Guía paso a paso: {LINK_GUIA}\n"
                  f"💬 ¿Preguntas? Escríbele a @ATAlgoTradingbot")
     return (cuerpo[: 1024 - len(links) - 5] + links)[:1024]
+
+
+def darwinex(lang="es"):
+    if lang == "en":
+        return (f"🧑‍💻 Are you a trader? Darwinex Zero lets you build a verified track record on a virtual account "
+                f"and qualify for allocated capital. Referral code for 25% off: {CODIGO_DARWINEX}\n"
+                "Allocations depend on performance and are not guaranteed.")
+    return (f"🧑‍💻 ¿Eres trader? Darwinex Zero te deja crear un historial verificado en una cuenta virtual y optar a "
+            f"capital asignado. Código de referido con 25 % de descuento: {CODIGO_DARWINEX}\n"
+            "Las asignaciones dependen del rendimiento y no están garantizadas.")
+
+
+def enviar_mensaje(texto_msg):
+    r = requests.post(_api("sendMessage"), data={
+        "chat_id": os.environ["TELEGRAM_CHAT_ID"].strip(), "text": texto_msg[:4096],
+        "disable_web_page_preview": "false"}, timeout=60)
+    d = r.json()
+    if not d.get("ok"):
+        raise RuntimeError(f"Telegram: {d}")
+    print("  ✓ mensaje enviado a Telegram")
 
 
 def enviar_video(ruta, caption, lang="es"):

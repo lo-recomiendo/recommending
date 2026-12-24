@@ -9,6 +9,7 @@ from pathlib import Path
 
 import contenido
 import render
+import telegram
 from lecciones import PREGUNTA, ampliar
 from render import Aviso, Texto, Titulo, NOMBRE
 
@@ -75,6 +76,7 @@ def crear(lang="es"):
                 "\n\n🤖 AT Algo Gold Breakout: bot de breakouts en oro (XAUUSD), sin rejilla ni martingala.\n"
                 "📖 Guía para copiarla en Axi: https://lo-recomiendo.github.io/recommending/copia/\n"
                 "📣 Telegram: https://t.me/ATAlgoTrading\n💬 Preguntas: @ATAlgoTradingbot\n\n"
+                + telegram.darwinex("es") + "\n\n"
                 "⚠️ Contenido educativo, no es asesoría financiera. El trading con CFDs apalancados conlleva un alto riesgo "
                 "de pérdida. Resultados pasados no garantizan resultados futuros.")
     else:
@@ -84,6 +86,7 @@ def crear(lang="es"):
                 "\n\n🤖 AT Algo Gold Breakout: gold (XAUUSD) breakout bot, no grid, no martingale.\n"
                 "📖 Copy guide: https://lo-recomiendo.github.io/recommending/copy/\n"
                 "📣 Telegram: https://t.me/ATAlgoTrading\n💬 Questions: @ATAlgoTradingbot\n\n"
+                + telegram.darwinex("en") + "\n\n"
                 "⚠️ Educational content, not financial advice. Leveraged CFD trading carries a high risk of loss. "
                 "Past performance does not guarantee future results.")
     return salida, titulo[:100], desc
@@ -96,4 +99,17 @@ if __name__ == "__main__":
     ruta, titulo, desc = crear(lang)
     print(f"✓ {ruta.name}: {titulo}\n{desc[:400]}")
     if youtube.activo() and "--sin-subir" not in sys.argv:
-        print(youtube.subir(ruta, desc, lang, titulo=titulo, short=False))
+        res = youtube.subir(ruta, desc, lang, titulo=titulo, short=False)
+        print(res)
+        if telegram.activo():
+            url = res.split()[0]
+            if lang == "en":
+                msg = (f"🇬🇧 📚 New weekly class on YouTube: {titulo}\n▶️ {url}\n\n" + telegram.darwinex("en") +
+                       "\n\n⚠️ Educational content, not financial advice. High risk of loss.")
+            else:
+                msg = (f"📚 Nueva clase semanal en YouTube: {titulo}\n▶️ {url}\n\n" + telegram.darwinex("es") +
+                       "\n\n⚠️ Contenido educativo, no es asesoría financiera. Alto riesgo de pérdida.")
+            try:
+                telegram.enviar_mensaje(msg)
+            except Exception as e:
+                print("Telegram:", e)
