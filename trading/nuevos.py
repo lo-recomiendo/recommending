@@ -85,9 +85,26 @@ TEMAS_ES = [
       ("Lo correcto es mirar resultados reales de meses, junto con su caída máxima.",
        "Mira meses reales y su caída máxima")],
      "La respuesta que nadie quiere dar."),
+    ("Cómo los brokers fondean traders",
+     [("Algunos brokers tienen programas que ponen capital propio a operar junto a un trader con buen historial.",
+       "Capital del broker junto a tu estrategia"),
+      ("No pagas un examen: el broker mide tu riesgo y tu constancia durante meses.",
+       "Miden riesgo y constancia, no suerte"),
+      ("Si las ganancias con ese capital son reales, el trader se queda con una parte.",
+       "Te pagan una parte de la ganancia real")],
+     "Así funcionan programas como Axi Select o Darwinex Zero."),
+    ("¿Qué es la marca de agua (HWM)?",
+     [("La marca de agua es el punto más alto que alcanzó una cuenta o estrategia.",
+       "HWM: el punto más alto alcanzado"),
+      ("La comisión de rendimiento solo se cobra sobre ganancias nuevas, por encima de ese punto.",
+       "Comisión solo sobre ganancias nuevas"),
+      ("Si la cuenta cae, primero tiene que recuperar la pérdida antes de volver a cobrar.",
+       "Primero recupera, luego cobra")],
+     "La regla que protege a quien copia o invierte."),
 ]
 
 GRAFICOS = {
+    "¿Qué es la marca de agua (HWM)?": {2: "drawdown"},
     "Soporte y resistencia": {0: "rango", 1: "rango", 2: "breakout_up"},
     "¿Qué es una vela japonesa?": {0: "compra", 1: "venta"},
     "¿Qué mueve el precio del oro?": {2: "noticia"},
@@ -155,6 +172,18 @@ EN = {
         ("Anyone giving you a fixed monthly number is selling you something.", "A fixed monthly number = a sales pitch"),
         ("The right way is to look at months of real results, along with the max drawdown.", "Look at real months and max drawdown")],
         "The answer nobody wants to give."),
+    "Cómo los brokers fondean traders": ("How brokers fund traders", [
+        ("Some brokers run programs that put their own capital to work alongside a trader with a solid record.",
+         "Broker capital alongside your strategy"),
+        ("There's no exam to pay for: the broker measures your risk and consistency over months.",
+         "They measure risk and consistency, not luck"),
+        ("If profits on that capital are real, the trader keeps a share.", "You get a share of real profits")],
+        "How programs like Axi Select or Darwinex Zero work."),
+    "¿Qué es la marca de agua (HWM)?": ("What is a high-water mark?", [
+        ("The high-water mark is the highest point an account or strategy has reached.", "HWM: the highest point reached"),
+        ("Performance fees are only charged on new profits above that point.", "Fees only on new profits"),
+        ("If the account drops, it has to recover the loss before fees apply again.", "Recover first, then fees")],
+        "The rule that protects copiers and investors."),
 }
 
 EXTRA = {
@@ -275,4 +304,27 @@ EXTRA = {
          ("That's why people talk about long-term averages, not what happens in one week.", "Long-term averages"),
          ("And always alongside risk: a gain without its max drawdown says nothing.", "Gain without drawdown says nothing")],
         {0: "drawdown"}),
+    "Cómo los brokers fondean traders": (
+        [("Suele haber etapas: empiezas con poco capital y, si cumples las reglas, te asignan más.",
+          "Etapas: más capital si cumples"),
+         ("Error común: retirar dinero o subir el riesgo para avanzar rápido. Eso suele reiniciarte.",
+          "Error: forzar el avance"),
+         ("La clave es la misma que al copiar: riesgo pequeño y constante, mes tras mes.",
+          "Riesgo pequeño y constante")],
+        [("There are usually stages: you start with little capital and get more if you follow the rules.",
+          "Stages: more capital if you qualify"),
+         ("Common mistake: withdrawing or raising risk to move up faster. That usually resets you.",
+          "Mistake: forcing progress"),
+         ("The key is the same as copying: small, steady risk, month after month.", "Small, steady risk")], {}),
+    "¿Qué es la marca de agua (HWM)?": (
+        [("Ejemplo: la cuenta sube a 1.100, cae a 1.000 y vuelve a 1.150.",
+          "1.100 → 1.000 → 1.150"),
+         ("La comisión se cobra solo por los 50 por encima de 1.100, no por los 150 de la subida.",
+          "Se cobra sobre 50, no sobre 150"),
+         ("Antes de copiar, revisa que la comisión use marca de agua. Es una señal de trato justo.",
+          "Busca que usen marca de agua")],
+        [("Example: the account rises to 1,100, falls to 1,000, then climbs to 1,150.", "1,100 → 1,000 → 1,150"),
+         ("The fee only applies to the 50 above 1,100, not the full 150 climb.", "Fee on 50, not 150"),
+         ("Before copying, check that the fee uses a high-water mark. It's a sign of fair terms.",
+          "Look for a high-water mark")], {0: "drawdown"}),
 }
