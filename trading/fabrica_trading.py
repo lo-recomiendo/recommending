@@ -139,9 +139,10 @@ def publicar(lang="es"):
     except Exception as e:  # noqa: BLE001
         errores.append(f"instagram: {e}")
     import youtube
+    yt = ""
     if youtube.activo():
         try:
-            youtube.subir(CARPETA / p["reel"], p["caption"], lang)
+            yt = youtube.subir(CARPETA / p["reel"], p["caption"], lang)
         except Exception as e:  # noqa: BLE001
             print(f"  ! youtube: {e}")  # no frena Instagram ni Telegram
     for e in errores:
@@ -152,7 +153,7 @@ def publicar(lang="es"):
         if nuevo:
             w.writerow(["fecha", "tipo", "video", "instagram"])
         w.writerow([dt.date.today().isoformat(), p["tipo"] + ("" if lang == "es" else f"-{lang}"), p["reel"],
-                    link or mid])
+                    link or mid, yt])
     pend.unlink()
     if errores:
         sys.exit(1)

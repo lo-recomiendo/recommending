@@ -54,7 +54,7 @@ def subir(ruta, caption, lang="es"):
     vid = up.json()["id"]
     estado = up.json().get("status", {}).get("privacyStatus", "")
     print(f"  ✓ YouTube: https://youtube.com/shorts/{vid} ({estado})")
-    return f"https://youtube.com/shorts/{vid}"
+    return f"https://youtube.com/shorts/{vid} ({estado})"
 
 
 def verificar():
