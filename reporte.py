@@ -85,7 +85,9 @@ def seccion_trading():
     try:
         import stats as st
         s = st.desde_myfxbook()
-        out += [f"  Últimos 7 días: {_p(st.ganancia_entre(s, DESDE, HOY))}",
+        mes = st.mes_en_curso(s)
+        out += [f"  Últimos 7 días: {_p(st.ganancia_entre(s, DESDE, HOY))}"
+                + (f" · En el mes: {_p(mes)}" if mes is not None else ""),
                 f"  Desde el inicio: {_p(s['total'])} · Caída máx.: {_p(s['dd'], False)}"]
     except Exception as e:  # noqa: BLE001
         out.append(f"  ⚠️ Myfxbook: {e}")

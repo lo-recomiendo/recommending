@@ -129,6 +129,14 @@ def ganancia_entre(s, desde, hasta):
     return ((1 + valor_en(s, hasta) / 100) / (1 + valor_en(s, desde) / 100) - 1) * 100
 
 
+def mes_en_curso(s):
+    """Ganancia (%) desde el cierre del mes anterior hasta la fecha de los datos. None si no hay curva."""
+    if not s.get("curva"):
+        return s.get("mes")
+    fecha = dt.date.fromisoformat(s["fecha"])
+    return ganancia_entre(s, fecha.replace(day=1) - dt.timedelta(days=1), fecha)
+
+
 def obtener():
     try:
         return desde_myfxbook()

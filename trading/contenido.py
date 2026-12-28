@@ -28,6 +28,12 @@ def semanal(s):
                etiqueta="Esta semana", valor=sem,
                sub="Últimos 7 días"),
     ]
+    import stats as _st
+    mes = _st.mes_en_curso(s)
+    nombre_mes = MESES[int(s["fecha"][5:7]) - 1]
+    if mes is not None:
+        escenas.append(Numero(f"En lo que va de {nombre_mes}, {'suma' if mes >= 0 else 'resta'} {pct_voz(abs(mes))}.",
+                              etiqueta=f"En lo que va de {nombre_mes}", valor=mes, sub="Mes en curso"))
     if s.get("curva") and len(s["curva"]) > 5:
         escenas.append(Curva(f"Desde el inicio, el crecimiento es de {pct_voz(tot)}.",
                              etiqueta=f"Crecimiento desde el {_fecha_txt(s['inicio'])}",
@@ -35,11 +41,14 @@ def semanal(s):
     else:
         escenas.append(Numero(f"Desde el inicio, el crecimiento es de {pct_voz(tot)}.",
                               etiqueta="Desde el inicio", valor=tot))
-    items = [("Crecimiento total", pct(tot), VERDE if tot >= 0 else ROJO),
-             ("Caída máxima (drawdown)", pct(dd, False), ROJO)]
+    items = [("Esta semana", pct(sem), VERDE if sem >= 0 else ROJO)]
+    if mes is not None:
+        items.append((f"En {nombre_mes}", pct(mes), VERDE if mes >= 0 else ROJO))
+    items += [("Crecimiento total", pct(tot), VERDE if tot >= 0 else ROJO),
+              ("Caída máxima (drawdown)", pct(dd, False), ROJO)]
     if s.get("mensual"):
         items.append(("Promedio mensual", pct(s["mensual"]), VERDE if s["mensual"] >= 0 else ROJO))
-    if s.get("dias"):
+    if s.get("dias") and len(items) < 5:
         items.append(("Días operando", str(s["dias"]), BLANCO))
     escenas += [
         Tarjetas(f"La caída máxima ha sido de {pct_voz(dd)}. Así que sí, también hay semanas malas.",
@@ -48,7 +57,8 @@ def semanal(s):
         Aviso("Recuerda: es de alto riesgo y los resultados pasados no garantizan los futuros."),
     ]
     caption = (f"📊 Semana al {_fecha_txt(s['fecha'])}: {pct(sem)}\n"
-               f"📈 Desde el inicio: {pct(tot)} · Caída máxima: {pct(dd, False)}\n"
+               + (f"🗓️ En lo que va de {nombre_mes}: {pct(mes)}\n" if mes is not None else "")
+               + f"📈 Acumulado desde el inicio: {pct(tot)} · Caída máxima: {pct(dd, False)}\n"
                f"🤖 {NOMBRE} — bot en oro (XAUUSD)\n"
                f"🔎 Datos de {s.get('fuente', 'Myfxbook')}\n\n"
                f"👉 Cómo copiarla en Axi: link en mi perfil\n{TELEGRAM}\n\n{AVISO_TXT}\n\n{HASHTAGS}")

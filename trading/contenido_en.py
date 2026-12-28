@@ -283,20 +283,31 @@ def semanal(s):
     scenes = [Titulo(f"Weekly results of {NOMBRE}.", titulo="Weekly results", sub=f"as of {_date(s['fecha'])}"),
               Numero(f"This week the account {'gained' if wk >= 0 else 'lost'} {pct_voz(abs(wk))}.",
                      etiqueta="This week", valor=wk, sub="Last 7 days")]
+    import stats as _st
+    mes = _st.mes_en_curso(s)
+    month = MONTHS[int(s["fecha"][5:7]) - 1]
+    if mes is not None:
+        scenes.append(Numero(f"So far in {month}, it's {'up' if mes >= 0 else 'down'} {pct_voz(abs(mes))}.",
+                             etiqueta=f"So far in {month}", valor=mes, sub="Month to date"))
     if s.get("curva") and len(s["curva"]) > 5:
         scenes.append(Curva(f"Since the start, growth is {pct_voz(tot)}.", etiqueta=f"Growth since {_date(s['inicio'])}",
                             valores=[v for _, v in s["curva"]]))
     else:
         scenes.append(Numero(f"Since the start, growth is {pct_voz(tot)}.", etiqueta="Since start", valor=tot))
-    items = [("Total growth", pct(tot), VERDE if tot >= 0 else ROJO), ("Max drawdown", pct(dd, False), ROJO)]
+    items = [("This week", pct(wk), VERDE if wk >= 0 else ROJO)]
+    if mes is not None:
+        items.append((f"{month} so far", pct(mes), VERDE if mes >= 0 else ROJO))
+    items += [("Total growth", pct(tot), VERDE if tot >= 0 else ROJO), ("Max drawdown", pct(dd, False), ROJO)]
     if s.get("mensual"):
         items.append(("Monthly average", pct(s["mensual"]), VERDE if s["mensual"] >= 0 else ROJO))
-    if s.get("dias"):
+    if s.get("dias") and len(items) < 5:
         items.append(("Days trading", str(s["dias"]), BLANCO))
     scenes += [Tarjetas(f"Maximum drawdown has been {pct_voz(dd)}. So yes, there are bad weeks too.", items=items),
                CTA(f"If you want to see it, search {NOMBRE} on Axi Copy Trading. The link is in my bio."),
                Aviso("Remember: it's high risk and past performance does not guarantee future results.")]
-    caption = (f"📊 Week to {_date(s['fecha'])}: {pct(wk)}\n📈 Since start: {pct(tot)} · Max drawdown: {pct(dd, False)}\n"
+    caption = (f"📊 Week to {_date(s['fecha'])}: {pct(wk)}\n"
+               + (f"🗓️ {month} so far: {pct(mes)}\n" if mes is not None else "")
+               + f"📈 Total since start: {pct(tot)} · Max drawdown: {pct(dd, False)}\n"
                f"🤖 {NOMBRE} — gold trading bot (XAUUSD)\n🔎 Data from {s.get('fuente', 'Myfxbook')}\n\n"
                f"👉 How to copy it on Axi: link in bio\n{BOTLINE}\n\n{RISK}\n\n{HASHTAGS}")
     return scenes, caption
