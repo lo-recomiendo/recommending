@@ -6,10 +6,11 @@ from render import CTA, Aviso, Curva, Numero, Tarjetas, Texto, Titulo, NOMBRE, p
 MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
 TELEGRAM = ("📣 Resultados también en Telegram: t.me/ATAlgoTrading\n"
             "💬 ¿Preguntas? Escríbele a @ATAlgoTradingbot")
-HASHTAGS = "#copytrading #trading #oro #xauusd #forex #axi #tradingalgoritmico #bottrading #inversiones"
+HASHTAGS = ("#copytrading #trading #oro #xauusd #forex #axi #tradingalgoritmico #bottrading #inversiones "
+            "#tradingmexico #forexcolombia #tradingargentina #tradingchile #tradingperu #tradinglatam")
 AVISO_TXT = ("⚠️ Alto riesgo: los CFDs con apalancamiento pueden hacerte perder dinero rápidamente. "
              "Resultados pasados no garantizan resultados futuros. No es asesoría financiera. "
-             "Comisión de rendimiento: 20 % solo sobre ganancias. No disponible en EE. UU.")
+             "Comisión de rendimiento: 20 % solo sobre ganancias. Copy trading con Axi no disponible para residentes de EE. UU.")
 
 
 def _fecha_txt(iso):

@@ -30,6 +30,14 @@ def titulo_de(caption):
     return t if len(t) <= 100 else primera[:91].rstrip() + "… #shorts"
 
 
+# palabras para llegar a países donde Axi acepta clientes (Axi no acepta residentes de EE. UU.)
+TAGS_PAIS = {
+    "es": ["trading mexico", "forex colombia", "trading argentina", "trading chile", "trading peru",
+           "trading latinoamerica", "oro xauusd"],
+    "en": ["forex uk", "forex south africa", "forex malaysia", "forex dubai", "trading asia"],
+}
+
+
 def subir(ruta, caption, lang="es", titulo=None, short=True, localizaciones=None):
     """Sube el video (Short por defecto, o video normal con short=False). Devuelve el link."""
     tok = _token()
@@ -37,7 +45,7 @@ def subir(ruta, caption, lang="es", titulo=None, short=True, localizaciones=None
         "snippet": {"title": titulo or titulo_de(caption), "description": caption[:4900],
                     "categoryId": "27",  # Educación
                     "defaultLanguage": lang, "defaultAudioLanguage": lang,
-                    "tags": ["trading", "algorithmic trading", "copy trading", "gold", "XAUUSD", "trading bot"]},
+                    "tags": ["trading", "algorithmic trading", "copy trading", "gold", "XAUUSD", "trading bot"] + TAGS_PAIS.get(lang, [])},
         "status": {"privacyStatus": os.getenv("YT_PRIVACIDAD", "public"), "selfDeclaredMadeForKids": False},
     }
     partes = "snippet,status"

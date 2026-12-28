@@ -6,9 +6,9 @@ from render import CTA, Aviso, Curva, Numero, Tarjetas, Texto, Titulo, NOMBRE, p
 
 MONTHS = "January February March April May June July August September October November December".split()
 HASHTAGS = ("#copytrading #trading #gold #xauusd #forex #axi #algotrading #tradingbot #learntrading "
-            "#tradingforbeginners")
+            "#tradingforbeginners #forexuk #forexsouthafrica #forexmalaysia #forexdubai #tradingasia")
 RISK = ("⚠️ High risk: leveraged CFDs can make you lose money quickly. Past performance does not guarantee "
-        "future results. Not financial advice. Performance fee: 20% on profits only. Not available to US residents.")
+        "future results. Not financial advice. Performance fee: 20% on profits only. Axi copy trading is not available to US residents.")
 BOTLINE = ("📖 English guide: lo-recomiendo.github.io/recommending/copy\n"
            "💬 Questions? Message @ATAlgoTradingbot")
 
