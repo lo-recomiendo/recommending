@@ -152,7 +152,7 @@ def seccion_trading():
         import stats as st
         s = st.desde_myfxbook()
         out += [f"  {MESES[INI.month - 1].capitalize()}: {st.ganancia_entre(s, INI - dt.timedelta(days=1), FIN):+.2f} %".replace(".", ","),
-                f"  Desde el inicio: {s['total']:+.2f} % · Caída máx.: {s['dd']:.2f} %".replace(".", ",")]
+                f"  Desde el inicio: {s['total']:+.2f} %".replace(".", ",") + " · Caída máx.: " + f"{s['dd']:.2f} %".replace(".", ",")]
     except Exception as e:  # noqa: BLE001
         out.append(f"  ⚠️ Myfxbook: {e}")
     bot, canal = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip(), os.environ.get("TELEGRAM_CHAT_ID", "").strip()
