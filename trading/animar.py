@@ -9,6 +9,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw
 
+import ilustraciones as IL
 import render as R
 
 ORO_RGB = (245, 197, 66)
@@ -39,6 +40,17 @@ def _pegar(fr, rgb, alfa, x, y, opacidad=1.0):
     a3 = a[:, :, None]
     roi = fr[y0:y1, x0:x1].astype(np.float32)
     fr[y0:y1, x0:x1] = (roi * (1 - a3) + rgb[y0 - y:y1 - y, x0 - x:x1 - x].astype(np.float32) * a3).astype(np.uint8)
+
+
+def _pegar_premult(fr, rgb, alfa, rgb_f, x, y):
+    """Pega una capa premultiplicada (cairo): fondo*(1-a) + color."""
+    h, w = alfa.shape
+    x0, y0, x1, y1 = max(0, x), max(0, y), min(R.W, x + w), min(R.H, y + h)
+    if x1 <= x0 or y1 <= y0:
+        return
+    a3 = alfa[y0 - y:y1 - y, x0 - x:x1 - x, None]
+    roi = fr[y0:y1, x0:x1].astype(np.float32)
+    fr[y0:y1, x0:x1] = np.clip(roi * (1 - a3) + rgb_f[y0 - y:y1 - y, x0 - x:x1 - x], 0, 255).astype(np.uint8)
 
 
 # ---------- partículas doradas de fondo ----------
@@ -111,7 +123,7 @@ class AnimTexto(R.Escena):
         im = R._lienzo()
         self.base = np.asarray(im.convert("RGB"))
         lineas = []
-        y = 560
+        y = 520 if self.kw.get("dibujo") else 560
         if self.kw.get("titulo"):
             f = R.F(70)
             for ln in R._envolver(self.kw["titulo"], 18):
@@ -126,6 +138,14 @@ class AnimTexto(R.Escena):
         for ln, f, col, yy in lineas:
             rgb, a = _capa_texto(ln, f, col)
             self.capas.append((rgb, a, (R.W - a.shape[1]) // 2, yy - a.shape[0] // 2))
+        # dibujo animado debajo del texto, si hay espacio
+        self.dib = None
+        if self.kw.get("dibujo"):
+            arriba = int(y) + 10
+            alto = 1430 - arriba
+            if alto >= 300:
+                alto = min(alto, 520)
+                self.dib = (self.kw["dibujo"], 880, alto, (R.W - 880) // 2, 1430 - alto - max(0, (1430 - arriba - alto) // 2))
         return im
 
     def cuadro(self, est, t):
@@ -137,6 +157,13 @@ class AnimTexto(R.Escena):
             e = _ease((t - k * paso) / 0.45)
             if e > 0:
                 _pegar(fr, rgb, a, x, y + int((1 - e) * 46), e)
+        if self.dib:
+            nombre, w, h, x, y = self.dib
+            td = t - 0.35
+            e = _ease(td / 0.5)
+            if e > 0:
+                rgb, a = IL.render(nombre, w, h, td)
+                _pegar_premult(fr, rgb, a * e, rgb.astype(np.float32) * e, x, y + int((1 - e) * 60))
         return fr
 
 

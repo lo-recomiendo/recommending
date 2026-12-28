@@ -69,23 +69,4 @@ def verificar():
     r.raise_for_status()
     for c in r.json().get("items", []):
         print(f"✓ YouTube conectado al canal: {c['snippet']['title']} ({c['id']})")
-    info = requests.get("https://oauth2.googleapis.com/tokeninfo", params={"access_token": tok}, timeout=30).json()
-    alcance = info.get("scope", "")
-    print("  permisos del token:", alcance)
-    ok = any(s in alcance for s in ("auth/youtube.force-ssl", "auth/youtube ", "auth/youtubepartner")) or alcance.endswith("auth/youtube")
-    print("  ✓ puede subir subtítulos" if ok else "  ! sin permiso para subtítulos (falta youtube.force-ssl)")
 
-
-def subtitulos(video_id, idioma, nombre, srt):
-    """Sube una pista de subtítulos (.srt). Necesita el permiso youtube.force-ssl en el token."""
-    tok = _token()
-    limite = "xxATALGOxx"
-    meta = json.dumps({"snippet": {"videoId": video_id, "language": idioma, "name": nombre, "isDraft": False}})
-    cuerpo = (f"--{limite}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{meta}\r\n"
-              f"--{limite}\r\nContent-Type: application/octet-stream\r\n\r\n{srt}\r\n--{limite}--\r\n").encode("utf-8")
-    r = requests.post("https://www.googleapis.com/upload/youtube/v3/captions?uploadType=multipart&part=snippet",
-                      headers={"Authorization": f"Bearer {tok}", "Content-Type": f"multipart/related; boundary={limite}"},
-                      data=cuerpo, timeout=120)
-    if r.status_code >= 400:
-        raise RuntimeError(f"YouTube {r.status_code}: {r.text[:300]}")
-    print(f"  ✓ subtítulos {idioma} subidos")
