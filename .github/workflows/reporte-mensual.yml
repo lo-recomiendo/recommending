@@ -1,0 +1,39 @@
+# Reporte mensual de los canales de YouTube (Recommending y AT Algo) a tu Telegram: día 1 de cada mes, 9:17 am Nueva York
+name: reporte-mensual
+on:
+  schedule:
+    - cron: "17 14 1 * *"
+  workflow_dispatch:
+    inputs:
+      mes_actual:
+        description: "si = probar con el mes en curso (no guarda historial); no = mes anterior"
+        default: "no"
+permissions:
+  contents: write
+jobs:
+  reporte:
+    runs-on: ubuntu-latest
+    env:
+      REPORTE_MES_ACTUAL: ${{ github.event.inputs.mes_actual == 'si' && '1' || '0' }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      TELEGRAM_OWNER_ID: ${{ vars.TELEGRAM_OWNER_ID }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      MYFXBOOK_EMAIL: ${{ secrets.MYFXBOOK_EMAIL }}
+      MYFXBOOK_PASSWORD: ${{ secrets.MYFXBOOK_PASSWORD }}
+      MYFXBOOK_CUENTA: ${{ vars.MYFXBOOK_CUENTA }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install requests numpy opencv-python-headless Pillow edge-tts
+      - run: python reporte_mensual.py
+      - name: Guardar historial
+        run: |
+          git config user.name "fabrica-bot"
+          git config user.email "bot@users.noreply.github.com"
+          if [ -f salida/mensual.json ]; then git add -f salida/mensual.json; fi
+          git commit -m "reporte mensual: historial" || echo "sin cambios"
+          git pull --rebase && git push
