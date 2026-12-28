@@ -481,8 +481,9 @@ def _por_titulo(lista):
 
 
 import nuevos as _nuevos
+import ideas_yt as _ideas
 
-_todos = _por_titulo(TEMAS + BASICOS + ALGO + _nuevos.TEMAS_ES)
+_todos = _por_titulo(TEMAS + BASICOS + ALGO + _nuevos.TEMAS_ES + _ideas.TEMAS_ES)
 _ORDEN = [
     "¿Qué es el trading?", "¿Qué es el trading algorítmico?", "Tu cuenta, a tu nombre", "Algorítmico vs. manual",
     "¿Qué es el XAUUSD?", "Cómo opera el bot", "No opera todos los días", "Sin rejilla ni martingala",
@@ -508,6 +509,13 @@ for _k, _t in enumerate(_nuevos.TEMAS_ES):
         _mezcla.append(_resto[_k])
 _mezcla += _resto[len(_nuevos.TEMAS_ES):]
 _ORDEN[:] = _ORDEN[:10] + _mezcla
+# ideas de YouTube Studio: se publican primero, desde el tema 15 (ya publicados 0-14), intercaladas
+_ini = 15 - 2
+_cola = _ORDEN[_ini:]
+_ins = []
+for _k, _t in enumerate(_ideas.TEMAS_ES):
+    _ins += [_t[0]] + ([_cola[_k]] if _k < len(_cola) else [])
+_ORDEN[:] = _ORDEN[:_ini] + _ins + _cola[len(_ideas.TEMAS_ES):]
 TEMAS[:] = [_todos["¿Qué es el copy trading?"]] * 2 + [_todos[t] for t in _ORDEN]
 
 
@@ -528,3 +536,4 @@ GRAFICOS = {
     "¿Qué es un breakout?": {0: "rango", 1: "breakout_up", 2: "falso"},
 }
 GRAFICOS.update(_nuevos.GRAFICOS)
+GRAFICOS.update(_ideas.GRAFICOS)

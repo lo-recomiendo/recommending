@@ -582,6 +582,8 @@ EXTRA = {
 from nuevos import EXTRA as _EXTRA_NUEVOS  # noqa: E402
 
 EXTRA.update(_EXTRA_NUEVOS)
+from ideas_yt import EXTRA as _EXTRA_IDEAS  # noqa: E402
+EXTRA.update(_EXTRA_IDEAS)
 
 RESUMEN = {"es": "En resumen", "en": "Quick recap"}
 PREGUNTA = {

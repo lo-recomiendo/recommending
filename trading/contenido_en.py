@@ -328,5 +328,7 @@ def mensual(s, desde, hasta):
 
 import nuevos as _nuevos  # noqa: E402
 EN.update(_nuevos.EN)
+import ideas_yt as _ideas  # noqa: E402
+EN.update(_ideas.EN)
 _missing = [t for t in {x[0] for x in ES.TEMAS} if t not in EN]
 assert not _missing, _missing
