@@ -30,7 +30,7 @@ def titulo_de(caption):
     return t if len(t) <= 100 else primera[:91].rstrip() + "… #shorts"
 
 
-def subir(ruta, caption, lang="es", titulo=None, short=True):
+def subir(ruta, caption, lang="es", titulo=None, short=True, localizaciones=None):
     """Sube el video (Short por defecto, o video normal con short=False). Devuelve el link."""
     tok = _token()
     meta = {
@@ -40,8 +40,12 @@ def subir(ruta, caption, lang="es", titulo=None, short=True):
                     "tags": ["trading", "algorithmic trading", "copy trading", "gold", "XAUUSD", "trading bot"]},
         "status": {"privacyStatus": os.getenv("YT_PRIVACIDAD", "public"), "selfDeclaredMadeForKids": False},
     }
+    partes = "snippet,status"
+    if localizaciones:
+        meta["localizations"] = localizaciones  # título y descripción en otros idiomas
+        partes += ",localizations"
     ini = requests.post(
-        "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+        "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=" + partes,
         headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json; charset=UTF-8",
                  "X-Upload-Content-Type": "video/mp4"},
         data=json.dumps(meta), timeout=60)
@@ -65,3 +69,23 @@ def verificar():
     r.raise_for_status()
     for c in r.json().get("items", []):
         print(f"✓ YouTube conectado al canal: {c['snippet']['title']} ({c['id']})")
+    info = requests.get("https://oauth2.googleapis.com/tokeninfo", params={"access_token": tok}, timeout=30).json()
+    alcance = info.get("scope", "")
+    print("  permisos del token:", alcance)
+    ok = any(s in alcance for s in ("auth/youtube.force-ssl", "auth/youtube ", "auth/youtubepartner")) or alcance.endswith("auth/youtube")
+    print("  ✓ puede subir subtítulos" if ok else "  ! sin permiso para subtítulos (falta youtube.force-ssl)")
+
+
+def subtitulos(video_id, idioma, nombre, srt):
+    """Sube una pista de subtítulos (.srt). Necesita el permiso youtube.force-ssl en el token."""
+    tok = _token()
+    limite = "xxATALGOxx"
+    meta = json.dumps({"snippet": {"videoId": video_id, "language": idioma, "name": nombre, "isDraft": False}})
+    cuerpo = (f"--{limite}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{meta}\r\n"
+              f"--{limite}\r\nContent-Type: application/octet-stream\r\n\r\n{srt}\r\n--{limite}--\r\n").encode("utf-8")
+    r = requests.post("https://www.googleapis.com/upload/youtube/v3/captions?uploadType=multipart&part=snippet",
+                      headers={"Authorization": f"Bearer {tok}", "Content-Type": f"multipart/related; boundary={limite}"},
+                      data=cuerpo, timeout=120)
+    if r.status_code >= 400:
+        raise RuntimeError(f"YouTube {r.status_code}: {r.text[:300]}")
+    print(f"  ✓ subtítulos {idioma} subidos")

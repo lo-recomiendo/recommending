@@ -30,6 +30,7 @@ def T(es, en):
     return en if LANG == "en" else es
 NOMBRE = "AT Algo Gold Breakout"
 FADE = 0.25
+EFECTO = None  # función (escena, cuadro, t) -> cuadro; la clase semanal la usa para animaciones
 
 
 def F(tam, negrita=True):
@@ -269,12 +270,18 @@ def crear(escenas, salida):
          "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
          "-pix_fmt", "yuv420p", str(video)], stdin=subprocess.PIPE)
     previo = None
+    t_total = 0.0
     for e, dur in zip(escenas, durs):
+        e.dur, e.t0 = dur, t_total
+        t_total += dur
         est = e.estatica()
         n = int(round(dur * FPS))
         for f in range(n):
             t = f / FPS
-            fr = np.asarray(e.cuadro(est, t).convert("RGB"))
+            fr = e.cuadro(est, t)
+            fr = fr if isinstance(fr, np.ndarray) else np.asarray(fr.convert("RGB"))
+            if EFECTO is not None:
+                fr = EFECTO(e, fr, t)
             if previo is not None and t < FADE:
                 fr = cv2.addWeighted(previo, 1 - t / FADE, fr, t / FADE, 0)
             proc.stdin.write(np.ascontiguousarray(fr).tobytes())

@@ -8,10 +8,12 @@ import json
 from pathlib import Path
 
 import contenido
+import animar
 import render
 import telegram
 from lecciones import PREGUNTA, ampliar
-from render import Aviso, Texto, Titulo, NOMBRE
+from render import Aviso, NOMBRE
+from animar import AnimTexto as Texto, AnimTitulo as Titulo
 
 AQUI = Path(__file__).parent
 
@@ -42,9 +44,12 @@ def escenas_clase(indices, lang):
         pasos, graf = ampliar(es_titulo, pasos, lang, contenido.GRAFICOS.get(es_titulo, {}))
         pasos = [p for p in pasos if p != PREGUNTA[lang]]
         capitulos.append((len(esc), f"{n}. {titulo}"))
-        esc.append(Titulo(render.T(f"Lección {n}: {titulo}", f"Lesson {n}: {titulo}"),
-                          titulo=titulo, sub=render.T(f"Lección {n} de {len(indices)}", f"Lesson {n} of {len(indices)}")))
-        esc += [Grafico(v, cuerpo=t, tipo=graf[k]) if k in graf else Texto(v, cuerpo=t) for k, (v, t) in enumerate(pasos)]
+        bloque = [Titulo(render.T(f"Lección {n}: {titulo}", f"Lesson {n}: {titulo}"), num=n,
+                         titulo=titulo, sub=render.T(f"Lección {n} de {len(indices)}", f"Lesson {n} of {len(indices)}"))]
+        bloque += [Grafico(v, cuerpo=t, tipo=graf[k]) if k in graf else Texto(v, cuerpo=t) for k, (v, t) in enumerate(pasos)]
+        for j, e in enumerate(bloque):
+            e.progreso = (n, len(indices), j / len(bloque), (j + 1) / len(bloque))
+        esc += bloque
     capitulos.append((len(esc), render.T("Cierre", "Wrap-up")))
     esc.append(Texto(render.T(
         "Eso es todo por esta semana. Si te sirvió, suscríbete: cada día subo una lección nueva. "
@@ -57,18 +62,7 @@ def escenas_clase(indices, lang):
     return esc, titulos, capitulos
 
 
-def crear(lang="es"):
-    est = json.loads((AQUI / "estado.json").read_text(encoding="utf-8"))
-    fin = est["educativo"]
-    indices = list(range(max(0, fin - 7), fin))
-    render.set_lang(lang)
-    esc, titulos, capitulos = escenas_clase(indices, lang)
-    salida = AQUI.parent / "salida" / f"clase-{dt.date.today().isoformat()}-{lang}.mp4"
-    salida.parent.mkdir(exist_ok=True)
-    render.crear(esc, salida)
-    durs = render.crear.duraciones
-    inicio = [sum(durs[:k]) for k in range(len(durs) + 1)]
-    caps = [f"00:00 {render.T('Introducción', 'Intro')}"] + [f"{_mmss(inicio[k])} {nombre}" for k, nombre in capitulos]
+def _descripcion(lang, titulos, caps):
     if lang == "es":
         titulo = f"Clase semanal de trading: {titulos[0].rstrip('?').lstrip('¿')} y {len(titulos) - 1} lecciones más"
         desc = ("📚 Clase semanal: las lecciones de la semana en un solo video, explicadas desde cero.\n\n"
@@ -89,7 +83,88 @@ def crear(lang="es"):
                 + telegram.darwinex("en") + "\n\n"
                 "⚠️ Educational content, not financial advice. Leveraged CFD trading carries a high risk of loss. "
                 "Past performance does not guarantee future results.")
-    return salida, titulo[:100], desc
+    return titulo[:100], desc[:4900]
+
+
+def _ts(seg):
+    ms = int(round(seg * 1000))
+    return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
+
+
+def _srt(voces, durs):
+    """Subtítulos: cada escena se parte en trozos de ~10 palabras repartidos en su duración."""
+    out, t, n = [], 0.0, 1
+    for v, d in zip(voces, durs):
+        pal = v.split()
+        trozos = [" ".join(pal[k:k + 10]) for k in range(0, len(pal), 10)] or [""]
+        total = sum(len(x) for x in trozos) or 1
+        hablado = max(0.5, d - 0.45)
+        tt = t
+        for x in trozos:
+            dd = hablado * len(x) / total
+            if x:
+                out.append(f"{n}\n{_ts(tt)} --> {_ts(tt + dd)}\n{x}\n")
+                n += 1
+            tt += dd
+        t += d
+    return "\n".join(out)
+
+
+def _traducir_srt(srt, origen, destino):
+    from deep_translator import GoogleTranslator
+    tr = GoogleTranslator(source=origen, target=destino)
+    bloques = srt.split("\n\n")
+    textos = [b.split("\n", 2)[2] for b in bloques if b.count("\n") >= 2]
+    trad = tr.translate_batch(textos)
+    res, k = [], 0
+    for b in bloques:
+        if b.count("\n") >= 2:
+            n, tiempo, _ = b.split("\n", 2)
+            res.append(f"{n}\n{tiempo}\n{(trad[k] or textos[k]).strip()}")
+            k += 1
+    return "\n\n".join(res) + "\n"
+
+
+def crear(lang="es"):
+    est = json.loads((AQUI / "estado.json").read_text(encoding="utf-8"))
+    fin = est["educativo"]
+    indices = list(range(max(0, fin - 7), fin))
+    otro = "en" if lang == "es" else "es"
+    render.set_lang(otro)
+    esc_o, titulos_o, capitulos_o = escenas_clase(indices, otro)
+    render.set_lang(lang)
+    esc, titulos, capitulos = escenas_clase(indices, lang)
+    salida = AQUI.parent / "salida" / f"clase-{dt.date.today().isoformat()}-{lang}.mp4"
+    salida.parent.mkdir(exist_ok=True)
+    render.EFECTO = animar.efecto
+    render.crear(esc, salida)
+    render.EFECTO = None
+    durs = render.crear.duraciones
+    inicio = [sum(durs[:k]) for k in range(len(durs) + 1)]
+    caps = [f"00:00 {render.T('Introducción', 'Intro')}"] + [f"{_mmss(inicio[k])} {nombre}" for k, nombre in capitulos]
+    titulo, desc = _descripcion(lang, titulos, caps)
+    # versión en el otro idioma (mismo video): título, descripción y subtítulos
+    subs = {lang: _srt([e.voz for e in esc], durs)}
+    loc = {}
+    if len(esc_o) == len(esc):
+        caps_o = [f"00:00 {'Intro' if otro == 'en' else 'Introducción'}"] + \
+                 [f"{_mmss(inicio[k])} {nombre}" for k, nombre in capitulos_o]
+        render.set_lang(otro)
+        t_o, d_o = _descripcion(otro, titulos_o, caps_o)
+        render.set_lang(lang)
+        loc[otro] = {"title": t_o, "description": d_o}
+        subs[otro] = _srt([e.voz for e in esc_o], durs)
+    try:
+        subs["pt"] = _traducir_srt(subs["es"] if "es" in subs else subs[lang], "es" if "es" in subs else lang, "pt")
+    except Exception as e:  # noqa: BLE001
+        print("  ! sin subtítulos en portugués:", e)
+    for k, txt in subs.items():
+        (salida.parent / f"{salida.stem}.{k}.srt").write_text(txt, encoding="utf-8")
+    crear.extra = {"localizaciones": loc, "subtitulos": subs}
+    return salida, titulo, desc
+
+
+NOMBRES = {"es": "Español", "en": "English", "pt": "Português"}
 
 
 if __name__ == "__main__":
@@ -97,12 +172,18 @@ if __name__ == "__main__":
     import youtube
     lang = sys.argv[1] if len(sys.argv) > 1 else "es"
     ruta, titulo, desc = crear(lang)
-    print(f"✓ {ruta.name}: {titulo}\n{desc[:400]}")
+    print(f"✓ {ruta.name}: {titulo}\n{desc[:400]}\n  subtítulos: {list(crear.extra['subtitulos'])}")
     if youtube.activo() and "--sin-subir" not in sys.argv:
-        res = youtube.subir(ruta, desc, lang, titulo=titulo, short=False)
+        res = youtube.subir(ruta, desc, lang, titulo=titulo, short=False, localizaciones=crear.extra["localizaciones"])
         print(res)
+        url = res.split()[0]
+        vid = url.rstrip("/").split("/")[-1]
+        for k, txt in crear.extra["subtitulos"].items():
+            try:
+                youtube.subtitulos(vid, k, NOMBRES.get(k, k), txt)
+            except Exception as e:  # noqa: BLE001
+                print(f"  ! subtítulos {k}:", e)
         if telegram.activo():
-            url = res.split()[0]
             if lang == "en":
                 msg = (f"🇬🇧 📚 New weekly class on YouTube: {titulo}\n▶️ {url}\n\n" + telegram.darwinex("en") +
                        "\n\n⚠️ Educational content, not financial advice. High risk of loss.")
@@ -111,5 +192,5 @@ if __name__ == "__main__":
                        "\n\n⚠️ Contenido educativo, no es asesoría financiera. Alto riesgo de pérdida.")
             try:
                 telegram.enviar_mensaje(msg)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 print("Telegram:", e)
