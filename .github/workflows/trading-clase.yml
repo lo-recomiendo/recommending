@@ -1,4 +1,4 @@
-# Clase semanal (video largo de ~6 min) de AT Algo en YouTube: domingos 6:13 pm Nueva York, en español e inglés
+# Clase semanal (video largo de ~6 min) de AT Algo en YouTube: domingos 6:13 pm Nueva York, en español (YouTube lo dobla al inglés automáticamente)
 name: trading-clase
 on:
   schedule:
@@ -27,6 +27,5 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libcairo2
       - run: pip install -r trading/requirements.txt
       - run: python trading/clase.py es $EXTRA
-      - run: python trading/clase.py en $EXTRA
       - uses: actions/upload-artifact@v4
         with: { name: clase, path: salida/clase-*.mp4, retention-days: 7 }

@@ -142,6 +142,9 @@ if __name__ == "__main__":
             else:
                 msg = (f"📚 Nueva clase semanal en YouTube: {titulo}\n▶️ {url}\n\n" + telegram.darwinex("es") +
                        "\n\n⚠️ Contenido educativo, no es asesoría financiera. Alto riesgo de pérdida.")
+            if lang == "es":  # la clase en inglés ya no se sube aparte: mismo video, doblado por YouTube
+                msg += (f"\n\n🇬🇧 📚 New weekly class on YouTube (English audio available): {crear.extra['localizaciones'].get('en', {}).get('title', titulo)}"
+                        f"\n▶️ {url}\n\n" + telegram.darwinex("en"))
             try:
                 telegram.enviar_mensaje(msg)
             except Exception as e:  # noqa: BLE001
