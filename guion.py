@@ -166,6 +166,18 @@ PRECIO = {"es": "Revisa el precio de hoy, porque cambia seguido.",
           "en": "Check today's price, because it changes often."}
 
 
+_COLGANTES = set("con de del para y o en a que por sin al su sus la las el los un una e u ni "
+                 "with and for of to in on the a an or by at your".split())
+
+
+def _sin_colgantes(x):
+    """Quita palabras sueltas al final ("... mangos ergonómicos con") para que la frase no quede cortada."""
+    pal = x.rstrip(" ,.;:").split()
+    while len(pal) > 3 and pal[-1].lower().strip(",") in _COLGANTES:
+        pal.pop()
+    return " ".join(pal).rstrip(",")
+
+
 def _plantilla(p, idioma):
     nombre_es, frases_es = tipo_es(p["nombre"]) if idioma == "es" else (None, None)
     frases = [_frase_beneficio(b) for b in p["beneficios"].split("|")]
@@ -175,7 +187,7 @@ def _plantilla(p, idioma):
         print("  ! traducción incompleta: completo con frases del tipo de producto")
         extra = frases_es or GENERICOS.get(idioma, ["Link en la descripción"])
         puntos = (puntos or []) + [x for x in extra if x not in (puntos or [])]
-    puntos = [x.rstrip(" .") for x in puntos[:4]]
+    puntos = [_sin_colgantes(x) for x in puntos[:4]]
     if nombre_es:  # el gancho siempre nombra el producto
         hook = random.choice([f"Mira {nombre_es} de Amazon.", f"{nombre_es[0].upper() + nombre_es[1:]} te {'van' if nombre_es.split()[0] in ('estas', 'estos') else 'va'} a encantar.",
                               f"Tienes que ver {nombre_es}."])
