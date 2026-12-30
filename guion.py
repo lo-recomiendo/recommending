@@ -60,6 +60,8 @@ TIPOS = [
     (r"under sink|organizer|organiser|storage|bin|basket|rack|shelf|caddy|drawer", "este organizador", ["Ordena tus cosas en minutos", "Aprovecha cada rincón", "Se ve limpio y bonito"]),
     (r"container|jar|canister", "estos envases para guardar comida", ["Mantienen tus alimentos frescos", "Ves todo lo que tienes de un vistazo", "Se apilan y ahorran espacio"]),
     (r"dip clip|sauce", "este soporte para salsas", ["Pon tu salsa en el auto sin regarla", "Se engancha a la rejilla del aire", "Práctico y fácil de limpiar"]),
+    (r"tongs", "estas pinzas de cocina", ["Agarras la comida con firmeza y sin quemarte", "Sirven para la parrilla, la sartén y para servir", "Se cierran para guardarlas sin ocupar espacio"]),
+    (r"oil sprayer|oil mister|sprayer|mister", "este rociador de aceite", ["Pones solo el aceite que necesitas", "Ideal para la freidora de aire y ensaladas", "Menos grasa sin perder sabor"]),
     (r"spoon|spatula|utensil|ladle|tongs|turner", "este utensilio de cocina", ["Resistente al calor", "No raya tus ollas", "Cómodo de usar todos los días"]),
     (r"cutting board", "esta tabla para picar", ["Superficie amplia para cortar", "Fácil de limpiar", "Protege tu mesón"]),
     (r"air fryer", "esta freidora de aire", ["Comida crujiente con poco aceite", "Cocina rápido y fácil", "Se limpia sin complicaciones"]),
@@ -126,40 +128,63 @@ def _traducir(textos, idioma, respaldo=None):
     return out or None
 
 
+def _frase_beneficio(b):
+    """De una viñeta de Amazon saca una frase completa: sin el TÍTULO en mayúsculas y solo la primera oración."""
+    b = re.sub(r"\s*\b(not intended|not for|warning|note:|please note|caution)\b.*$", "", b.strip(), flags=re.I)
+    m = re.match(r"^\s*[\[【]?([^:\]】]{3,60})[:\]】]\s*(.+)$", b)
+    if m and len(m.group(1).split()) <= 8:
+        b = m.group(2)
+    b = re.split(r"(?<=[a-z0-9\)])[.;!]\s|\s[—–]\s", b)[0].strip(" .;-—–")
+    return " ".join(b.split()[:20])
+
+
+# frases de unión para que el guion suene como una explicación y no como una lista
+UNION = {
+    "es": ["Primero: {}.", "Además, {}.", "Otro detalle: {}.", "Y también: {}."],
+    "en": ["First: {}.", "Plus, {}.", "Another detail: {}.", "And also: {}."],
+}
+TENDENCIA = {"es": "Está entre los más vendidos de Amazon en su categoría.",
+             "en": "It's one of Amazon's best sellers in its category."}
+PRECIO = {"es": "Revisa el precio de hoy, porque cambia seguido.",
+          "en": "Check today's price, because it changes often."}
+
+
 def _plantilla(p, idioma):
-    limpios = [re.sub(r"\s*\b(not intended|not for|warning|note:|please note|caution)\b.*$", "", b.strip(), flags=re.I)
-               for b in p["beneficios"].split("|")]
     nombre_es, frases_es = tipo_es(p["nombre"]) if idioma == "es" else (None, None)
-    # frases cortas de Amazon (las largas suenan raras al traducirlas)
-    cortas = [re.split(r"[.;:—–]| - ", b)[0].strip() for b in limpios if len(b.split()) >= 3]
-    cortas = [" ".join(c.split()[:14]) for c in cortas]
-    puntos = _traducir(cortas[:3], idioma, respaldo=frases_es)
+    frases = [_frase_beneficio(b) for b in p["beneficios"].split("|")]
+    frases = [f for f in frases if len(f.split()) >= 4][:4]
+    puntos = _traducir(frases, idioma, respaldo=frases_es) if idioma != "en" else frases
     if not puntos or len(puntos) < 3:
         print("  ! traducción incompleta: completo con frases del tipo de producto")
         extra = frases_es or GENERICOS.get(idioma, ["Link en la descripción"])
         puntos = (puntos or []) + [x for x in extra if x not in (puntos or [])]
-        puntos = puntos[:3]
+    puntos = [x.rstrip(" .") for x in puntos[:4]]
     if nombre_es:  # el gancho siempre nombra el producto
         hook = random.choice([f"Mira {nombre_es} de Amazon.", f"{nombre_es[0].upper() + nombre_es[1:]} te {'van' if nombre_es.split()[0] in ('estas', 'estos') else 'va'} a encantar.",
                               f"Tienes que ver {nombre_es}."])
     else:
         hook = random.choice(HOOKS[idioma]).format(nombre=p["nombre"].lower())
+    union = UNION.get(idioma, UNION["en"])
+    def _min(x):  # primera letra en minúscula después de "Además," (salvo siglas)
+        return x if x[:2].isupper() else x[0].lower() + x[1:]
+    dichos = [union[0].format(puntos[0])] + [union[k].format(_min(x)) for k, x in enumerate(puntos[1:], 1)]
     titulo = f"{p['nombre']} ({nombre_es.split(' ', 1)[1]})" if nombre_es else p["nombre"]
     caption = f"{titulo} 🔥\n" + "\n".join(f"✅ {x}" for x in puntos)
-    return {"hook": hook, "puntos": puntos, "cta": CTA[idioma], "caption": caption}
+    return {"hook": hook, "puntos": [TENDENCIA.get(idioma, TENDENCIA["en"]), *dichos, PRECIO.get(idioma, PRECIO["en"])],
+            "cta": CTA[idioma], "caption": caption}
 
 
 def _claude(p, idioma):
     lengua = "español latino neutro" if idioma == "es" else "English (US)"
     prompt = (
-        f"Escribe el guion de un reel vertical de 20-30 segundos en {lengua} para promocionar "
+        f"Escribe el guion de un reel vertical de 25-35 segundos en {lengua} para promocionar "
         f"este producto de Amazon como afiliado.\nProducto: {p['nombre']}\n"
         f"Beneficios reales (de la ficha de Amazon): {p['beneficios']}\n"
         "Contexto: el canal recomienda productos de Amazon para la cocina y organizar el hogar. "
         "Estructura problema -> solución: el hook nombra un problema real que ESTE producto resuelve (no hables de espacio u orden si el producto no es de organización). "
         "Reglas: no inventes datos ni precios, no digas que lo has usado, no prometas resultados, frases cortas habladas. "
         "Responde SOLO JSON: {\"hook\": str (máx 12 palabras, que detenga el scroll), "
-        "\"puntos\": [3 str de máx 12 palabras], \"cta\": str (invita al link en el perfil), "
+        "\"puntos\": [4 str: frases completas y naturales de 8 a 16 palabras, cada una explica un beneficio real], \"cta\": str (invita al link en el perfil), "
         "\"caption\": str (2-4 líneas con emojis, sin hashtags), "
         "\"hashtags\": str (4 hashtags de nicho del producto separados por espacio)}"
     )
@@ -181,7 +206,7 @@ def _claude(p, idioma):
     texto = r.json()["content"][0]["text"]
     texto = texto[texto.find("{"): texto.rfind("}") + 1]
     g = json.loads(texto)
-    g["puntos"] = g["puntos"][:3]
+    g["puntos"] = g["puntos"][:4]
     return g
 
 
