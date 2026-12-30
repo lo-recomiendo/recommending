@@ -1,5 +1,77 @@
 [
  {
+  "asin": "B07PZF3QS3",
+  "nombre": "KitchenAid All Purpose Kitchen Shears with Protective",
+  "beneficios": [
+   "Built to resist rust and maintain sharpness, these stainless steel blades easily",
+   "Featuring micro serrated edges, the blades offer a superior grip on food",
+   "Designed for extended use, the handle provides a comfortable, secure grip with"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/51Byq+vTy1L._AC_SL1500_.jpg",
+  "link": "https://www.amazon.com/dp/B07PZF3QS3?tag=recommending03-20",
+  "fecha": "2026-12-30"
+ },
+ {
+  "asin": "B003OAJGJO",
+  "nombre": "Crock-Pot Oval Manual Slow Cooker",
+  "beneficios": [
+   "7-quart slow cooker that comfortably serves 9+ people or fits a 7-pound",
+   "High or low slow cooking settings, with convenient warm function for ideal",
+   "Set it and forget it feature enables you to cook while at"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/71pKe7+88ZL._AC_SL1500_.jpg",
+  "link": "https://www.amazon.com/dp/B003OAJGJO?tag=recommending03-20",
+  "fecha": "2026-12-30"
+ },
+ {
+  "asin": "B09KT67BL1",
+  "nombre": "HomeHacks 2 Pack Large Laundry Baskets",
+  "beneficios": [
+   "A sturdy metal frame is embedded in the top edges of the",
+   "The laundry hamper measures 15.7\" x 11.8\"x 24.4\" (L x W x",
+   "Two long handles, one on each side of the tall hamper, are"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/81rYQCVHPlL._AC_SL1500_.jpg",
+  "link": "https://www.amazon.com/dp/B09KT67BL1?tag=recommending03-20",
+  "fecha": "2026-12-30"
+ },
+ {
+  "asin": "B085S2CD7Y",
+  "nombre": "Airscape by Planetary Design",
+  "beneficios": [
+   "SOUND OF FRESH - Airscape lid removes all air in the canister",
+   "COFFEE CONNOISSEUR - Proper storage to preserve the integrity and quality of",
+   "QUALITY COUNTS - Airscape Coffee & Food Storage Canister made from 18/8"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/41iUMYT7c+L._AC_SL1080_.jpg",
+  "link": "https://www.amazon.com/dp/B085S2CD7Y?tag=recommending03-20",
+  "fecha": "2026-12-30"
+ },
+ {
+  "asin": "B0C2CLQW34",
+  "nombre": "Astercook Kitchen Scissors",
+  "beneficios": [
+   "SHARP KITCHEN SHEARS, HEAVY DUTY CUTTING WITH LESS EFFORT: These heavy duty",
+   "Three pairs with different handle colors make it easy to tell each",
+   "These well-made stainless steel kitchen scissors, all-purpose food shears with a solid"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/716c5y6pzqL._AC_SL1500_.jpg",
+  "link": "https://www.amazon.com/dp/B0C2CLQW34?tag=recommending03-20",
+  "fecha": "2026-12-30"
+ },
+ {
+  "asin": "B009VUHLHA",
+  "nombre": "KitchenAid 5 Ultra Power Speed Hand Mixer",
+  "beneficios": [
+   "Mix ingredients for a variety of recipes from slowly stirring in chunky",
+   "Lock the cord into either the left or right side of the",
+   "Round cord is easy to wipe clean"
+  ],
+  "imagen": "https://m.media-amazon.com/images/I/71Umtt9-UML._AC_SL1500_.jpg",
+  "link": "https://www.amazon.com/dp/B009VUHLHA?tag=recommending03-20",
+  "fecha": "2026-12-30"
+ },
+ {
   "asin": "B093C29J8H",
   "nombre": "Tongs For Cooking Up to 600 °F",
   "beneficios": [
