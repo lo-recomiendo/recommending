@@ -34,7 +34,10 @@ def _estado():
     return json.loads(ESTADO.read_text(encoding="utf-8")) if ESTADO.exists() else {"educativo": 0}
 
 
-def historia(reel, salida):
+MAX_HISTORIA = 55.0  # Instagram corta las historias de más de 60 s
+
+
+def historia(reel, salida, durs=None):
     capa = Image.new("RGBA", (render.W, render.H), (0, 0, 0, 0))
     d = ImageDraw.Draw(capa)
     txt, f = render.T("LINK EN MI PERFIL ↑", "LINK IN MY BIO ↑"), render.F(44)
@@ -44,9 +47,26 @@ def historia(reel, salida):
     d.text((render.W / 2, y + 40), txt, font=f, fill="#0E1420", anchor="mm")
     png = salida.with_suffix(".png")
     capa.save(png)
-    render._ff("-i", str(reel), "-i", str(png), "-filter_complex", "[0][1]overlay=0:0,format=yuv420p",
-               "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-c:a", "copy",
-               "-movflags", "+faststart", str(salida))
+    total = sum(durs) if durs else None
+    if total and total > MAX_HISTORIA:
+        # corta al final de la última escena completa que entre en 55 s, con fundido (no corta frases)
+        fin, t = 0.0, 0.0
+        for d0 in durs:
+            if t + d0 > MAX_HISTORIA:
+                break
+            t += d0
+            fin = t
+        fin = fin or MAX_HISTORIA
+        fade = max(0.0, fin - 0.5)
+        render._ff("-i", str(reel), "-i", str(png), "-filter_complex",
+                   f"[0:v][1]overlay=0:0,fade=t=out:st={fade:.2f}:d=0.5,format=yuv420p[v];"
+                   f"[0:a]afade=t=out:st={fade:.2f}:d=0.5[a]", "-map", "[v]", "-map", "[a]", "-t", f"{fin:.2f}",
+                   "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-c:a", "aac", "-b:a", "128k",
+                   "-movflags", "+faststart", str(salida))
+    else:
+        render._ff("-i", str(reel), "-i", str(png), "-filter_complex", "[0][1]overlay=0:0,format=yuv420p",
+                   "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-c:a", "copy",
+                   "-movflags", "+faststart", str(salida))
     png.unlink()
 
 
@@ -90,7 +110,7 @@ def generar(tipo, stats=None, lang="es"):
     print(f"Generando {reel.name} ...")
     render.crear(escenas, reel)
     hist = CARPETA / f"{nombre}-historia.mp4"
-    historia(reel, hist)
+    historia(reel, hist, getattr(render.crear, "duraciones", None))
     _pendiente(lang).write_text(json.dumps({"tipo": tipo, "lang": lang, "reel": reel.name, "historia": hist.name,
                                      "caption": caption}, ensure_ascii=False, indent=2), encoding="utf-8")
     ESTADO.write_text(json.dumps(est), encoding="utf-8")
