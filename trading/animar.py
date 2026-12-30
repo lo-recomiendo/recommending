@@ -225,3 +225,22 @@ class AnimTitulo(R.Escena):
                 rgb, a, y = self.sub
                 _pegar(fr, rgb, a, (R.W - a.shape[1]) // 2, y - a.shape[0] // 2 + int((1 - e) * 30), e)
         return fr
+
+
+def animar_escenas(escenas):
+    """Convierte las escenas normales de un reel en sus versiones animadas:
+    Titulo -> AnimTitulo y Texto -> AnimTexto con un dibujo de trading según lo que dice la escena."""
+    usados, out = [], []
+    for e in escenas:
+        if type(e) is R.Titulo:
+            n = AnimTitulo(e.voz, **e.kw)
+        elif type(e) is R.Texto:
+            kw = dict(e.kw)
+            if "dibujo" not in kw:
+                kw["dibujo"] = IL.elegir(e.voz + " " + kw.get("cuerpo", ""), len(usados), usados)
+                usados.append(kw["dibujo"])
+            n = AnimTexto(e.voz, **kw)
+        else:
+            n = e
+        out.append(n)
+    return out

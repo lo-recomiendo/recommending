@@ -108,7 +108,13 @@ def generar(tipo, stats=None, lang="es"):
         nombre = f"{hoy}-tema{contenido.indice_tema(i) + 1}{suf}"
     reel = CARPETA / f"{nombre}.mp4"
     print(f"Generando {reel.name} ...")
-    render.crear(escenas, reel)
+    import animar  # mismas animaciones y dibujos que la clase semanal
+    escenas = animar.animar_escenas(escenas)
+    render.EFECTO = animar.efecto
+    try:
+        render.crear(escenas, reel)
+    finally:
+        render.EFECTO = None
     hist = CARPETA / f"{nombre}-historia.mp4"
     historia(reel, hist, getattr(render.crear, "duraciones", None))
     _pendiente(lang).write_text(json.dumps({"tipo": tipo, "lang": lang, "reel": reel.name, "historia": hist.name,
