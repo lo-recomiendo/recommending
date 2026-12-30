@@ -129,13 +129,30 @@ def _traducir(textos, idioma, respaldo=None):
 
 
 def _frase_beneficio(b):
-    """De una viñeta de Amazon saca una frase completa: sin el TÍTULO en mayúsculas y solo la primera oración."""
+    """De una viñeta de Amazon saca una frase completa y corta:
+    quita el TÍTULO en mayúsculas ("TITLE: ...", "TITLE - ..."), deja la primera oración y,
+    si es larga, la corta en una coma (nunca a mitad de frase). Devuelve "" si no hay frase útil."""
     b = re.sub(r"\s*\b(not intended|not for|warning|note:|please note|caution)\b.*$", "", b.strip(), flags=re.I)
-    m = re.match(r"^\s*[\[【]?([^:\]】]{3,60})[:\]】]\s*(.+)$", b)
-    if m and len(m.group(1).split()) <= 8:
-        b = m.group(2)
-    b = re.split(r"(?<=[a-z0-9\)])[.;!]\s|\s[—–]\s", b)[0].strip(" .;-—–")
-    return " ".join(b.split()[:20])
+    b = re.sub(r"^[\[【(]?\s*", "", b)
+    m = re.match(r"^(.{3,80}?)\s*(?:[:\]】)]|\s[-–—]\s)\s*(.+)$", b)
+    if m:
+        tit = m.group(1)
+        letras = [c for c in tit if c.isalpha()]
+        if len(tit.split()) <= 9 and letras and sum(c.isupper() for c in letras) / len(letras) > 0.6:
+            b = m.group(2)
+    b = re.split(r"(?<=[a-zA-Z0-9\)%°])[.;!?](?:\s|$)", b)[0].strip(" .;-—–")
+    letras = [c for c in b if c.isalpha()]
+    if letras and sum(c.isupper() for c in letras) / len(letras) > 0.6:  # todo en mayúsculas
+        b = b.lower()
+    pal = b.split()
+    if len(pal) > 18:
+        corte = " ".join(pal[:18])
+        k = corte.rfind(",")
+        if k < 25:
+            return ""
+        b = corte[:k]
+    b = b.strip(" ,.;")
+    return b[:1].upper() + b[1:] if b else ""
 
 
 # frases de unión para que el guion suene como una explicación y no como una lista
