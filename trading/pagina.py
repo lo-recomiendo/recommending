@@ -1,7 +1,8 @@
 """Actualiza los resultados y la curva de la guía de copia (docs/copia y docs/copy) con los datos de Myfxbook.
 
 Uso: python trading/pagina.py   (necesita MYFXBOOK_EMAIL, MYFXBOOK_PASSWORD y MYFXBOOK_CUENTA)
-Solo muestra datos reales de la cuenta; si Myfxbook falla, no toca la página.
+Solo muestra datos reales de la cuenta. Usa lo último que tenga Myfxbook aunque lleve días sin sincronizar;
+la fecha que se muestra es la del último dato de la curva. Si Myfxbook no responde, no toca la página.
 """
 import datetime as dt
 import math
@@ -55,9 +56,10 @@ def _bloque(s, lang):
     # (número de operaciones y % ganadoras no se muestran: el historial de la API de Myfxbook puede venir incompleto)
     if len(filas) % 2:  # la cuadrícula es de 2 columnas
         filas.append(("Mercado" if es else "Market", "Oro (XAUUSD)" if es else "Gold (XAUUSD)", ""))
-    intro = (f"Datos de la cuenta real en Myfxbook al {_fecha(s['fecha'], lang)} (inicio: {_mes_anio(s['inicio'], lang)}). "
+    al = s["curva"][-1][0] if s.get("curva") else s["fecha"]  # fecha del último dato real
+    intro = (f"Datos de la cuenta real en Myfxbook al {_fecha(al, lang)} (inicio: {_mes_anio(s['inicio'], lang)}). "
              "Se actualiza todos los días." if es else
-             f"Live account data from Myfxbook as of {_fecha(s['fecha'], lang)} (started {_mes_anio(s['inicio'], lang)}). "
+             f"Live account data from Myfxbook as of {_fecha(al, lang)} (started {_mes_anio(s['inicio'], lang)}). "
              "Updated daily.")
     celdas = "\n".join(f'    <div><div class="k">{k}</div><div class="v{" " + c if c else ""}">{v}</div></div>'
                        for k, v, c in filas)
@@ -142,6 +144,6 @@ def actualizar(s):
 
 
 if __name__ == "__main__":
-    datos = st.desde_myfxbook()  # solo datos reales de Myfxbook
+    datos = st.desde_myfxbook(permitir_viejo=True)  # solo datos reales de Myfxbook
     actualizar(datos)
     print(f"Guía actualizada con datos al {datos['fecha']}: {datos['total']:+.2f}%")

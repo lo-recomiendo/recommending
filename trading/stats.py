@@ -33,7 +33,8 @@ def _fecha(s):
     return dt.datetime.strptime(s, "%m/%d/%Y").date()
 
 
-def desde_myfxbook():
+def desde_myfxbook(permitir_viejo=False):
+    """permitir_viejo=True: usa los datos aunque Myfxbook lleve días sin sincronizar (para la guía web)."""
     email, clave = os.environ.get("MYFXBOOK_EMAIL"), os.environ.get("MYFXBOOK_PASSWORD")
     if not (email and clave):
         raise SinDatos("faltan MYFXBOOK_EMAIL / MYFXBOOK_PASSWORD")
@@ -51,7 +52,7 @@ def desde_myfxbook():
         print(f"  Cuenta Myfxbook: {cuenta['name']} (actualizada {cuenta.get('lastUpdateDate')})")
         try:
             act = dt.datetime.strptime(cuenta["lastUpdateDate"], "%m/%d/%Y %H:%M").date()
-            if (dt.date.today() - act).days > 3:
+            if (dt.date.today() - act).days > 3 and not permitir_viejo:
                 raise SinDatos(f"Myfxbook no se actualiza desde {act}; revisa el EA de Myfxbook en el VPS")
         except (KeyError, ValueError):
             pass
