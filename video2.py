@@ -337,6 +337,27 @@ def capa_subtitulo(palabras_txt, activa, grande=False):
     return np.asarray(capa)
 
 
+def paginas_subtitulo(palabras_txt, grande=False, max_lineas=3):
+    """Parte las palabras en páginas que caben en max_lineas líneas (como karaoke), para que un texto
+    largo no se salga de la pantalla ni quede tapado. Devuelve listas de índices."""
+    limite = 17 if grande else 21
+    paginas, pag, lineas, linea = [], [], 0, ""
+    for i, wd in enumerate(palabras_txt):
+        prueba = (linea + " " + wd).strip()
+        if linea and len(prueba) > limite:
+            lineas += 1
+            linea = wd
+            if lineas >= max_lineas:
+                paginas.append(pag)
+                pag, lineas = [], 0
+        else:
+            linea = prueba
+        pag.append(i)
+    if pag:
+        paginas.append(pag)
+    return paginas
+
+
 def recortar_capa(rgba):
     """Guarda solo el recuadro con contenido de una capa RGBA (para pegarla rápido en cada cuadro)."""
     m = rgba[:, :, 3] > 0
@@ -429,6 +450,7 @@ def crear_reel_pro(segmentos, imagenes, salida, voz_id, aviso, nombre_producto, 
             base = v_problema or v_resultado
             fuente = cuadros_video(base, dur) if base else fondo_estudio(prep, dur)
         palabras_txt = [p[2] for p in pal] or texto.split()
+        paginas = paginas_subtitulo(palabras_txt, grande=(k == 0), max_lineas=2 if k == 0 else 3)
         cache_sub = {}
         rgba = prep
         ult_fr = None
@@ -454,9 +476,15 @@ def crear_reel_pro(segmentos, imagenes, salida, voz_id, aviso, nombre_producto, 
                 ang = 3.0 * np.sin(t * 1.3) * (1 if k % 2 else -1)
                 pegar(fr, rgba, W / 2, H * 0.44 + 14 * np.sin(t * 2.2), esc, ang, opacidad=pop)
             activa = next((i for i, p in enumerate(pal) if p[0] <= t < p[1] + 0.05), -1) if pal else -1
-            if activa not in cache_sub:
-                cache_sub[activa] = recortar_capa(capa_subtitulo(palabras_txt, activa, grande=(k == 0)))
-            sobreponer(fr, cache_sub[activa])
+            if activa < 0 and pal and t >= pal[-1][1]:
+                activa = len(pal) - 1  # al final deja visible la última página
+            pag = next((pg for pg in paginas if activa in pg), paginas[0] if paginas else [])
+            clave = (pag[0] if pag else 0, activa)
+            if clave not in cache_sub:
+                local = [palabras_txt[i] for i in pag]
+                cache_sub[clave] = recortar_capa(capa_subtitulo(local, activa - pag[0] if activa in pag else -1,
+                                                                grande=(k == 0)))
+            sobreponer(fr, cache_sub[clave])
             sobreponer(fr, aviso_rgba)
             proc.stdin.write(np.ascontiguousarray(fr).tobytes())
     proc.stdin.close()

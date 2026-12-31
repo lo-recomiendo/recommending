@@ -133,7 +133,12 @@ def _frase_beneficio(b):
     quita el TÍTULO en mayúsculas ("TITLE: ...", "TITLE - ..."), deja la primera oración y,
     si es larga, la corta en una coma (nunca a mitad de frase). Devuelve "" si no hay frase útil."""
     b = re.sub(r"\s*\b(not intended|not for|warning|note:|please note|caution)\b.*$", "", b.strip(), flags=re.I)
-    b = re.sub(r"^[\[【(]?\s*", "", b)
+    m = re.match(r"^\s*[【\[]([^】\]]{2,90})[】\]]\s*(.+)$", b)  # 【Título】 o [Título] al inicio: siempre es encabezado
+    if m:
+        b = m.group(2)
+    b = re.sub(r"[【】]", " ", b)
+    b = re.sub(r"(\d+(?:\.\d+)?)\s*(?:\"|''|”|″)", r"\1-inch", b)  # 8" -> 8-inch (si no, la traducción lo corta)
+    b = re.sub(r"^[\[(]?\s*", "", b)
     m = re.match(r"^(.{3,80}?)\s*(?:[:\]】)]|\s[-–—]\s)\s*(.+)$", b)
     if m:
         tit = m.group(1)
