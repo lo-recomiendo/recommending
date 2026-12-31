@@ -1,7 +1,7 @@
 """Dibujos animados de trading para la clase semanal (cairo, antialiasing).
 
 Cada dibujo es una función (ctx, w, h, p, t): p = avance de la entrada (0..1), t = segundos de la escena.
-elegir(texto, k) escoge un dibujo según las palabras de la escena (o rota si no hay coincidencia).
+elegir(texto, k) escoge un dibujo según las palabras de la escena (o ninguno si no hay coincidencia).
 """
 import math
 

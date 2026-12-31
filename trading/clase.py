@@ -53,8 +53,9 @@ def escenas_clase(indices, lang):
                 bloque.append(Grafico(v, cuerpo=t, tipo=graf[k]))
             else:
                 dib = ilustraciones.elegir(v + " " + t, len(usados), usados)
-                usados.append(dib)
-                bloque.append(Texto(v, cuerpo=t, dibujo=dib))
+                if dib:
+                    usados.append(dib)
+                bloque.append(Texto(v, cuerpo=t, dibujo=dib) if dib else Texto(v, cuerpo=t))
         for j, e in enumerate(bloque):
             e.progreso = (n, len(indices), j / len(bloque), (j + 1) / len(bloque))
         esc += bloque
