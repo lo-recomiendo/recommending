@@ -39,6 +39,9 @@ def _rrect(c, x, y, w, h, r):
 
 
 def _panel(c, w, h, a=1.0):
+    import render
+    if render.NEON:  # estilo neón: sin caja, el dibujo flota sobre la cuadrícula
+        return
     _rrect(c, 4, 4, w - 8, h - 8, 26)
     c.set_source_rgba(*PANEL, 0.92 * a)
     c.fill_preserve()

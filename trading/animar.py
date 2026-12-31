@@ -103,10 +103,88 @@ def _barra(fr, n, total, t, k_local):
             cv2.rectangle(fr, (x0, y), (xm, y + alto), ORO_RGB, -1)
 
 
+class _LineaNeon:
+    """Línea de precio luminosa que avanza por la pantalla (verde cuando sube, roja cuando baja),
+    con tarjetas de operación que aparecen y se desvanecen a los lados."""
+    PUNTOS = 34       # puntos visibles en pantalla
+    VEL = 1.6         # puntos por segundo
+    Y0, Y1 = 760, 1440
+
+    def __init__(self, seed=5):
+        rng = np.random.default_rng(seed)
+        pasos = rng.normal(0.18, 1.0, 4000)
+        pasos += np.repeat(rng.normal(0, 0.9, 4000 // 25), 25)  # tramos de tendencia
+        self.v = np.cumsum(pasos)
+        self.tarjetas = None
+
+    def _hacer_tarjetas(self):
+        out = []
+        for txt, sub, col in (("XAUUSD", R.T("Ruptura ▲", "Breakout ▲"), (46, 204, 113)),
+                              ("XAUUSD", "Stop loss ✓", (255, 90, 95)),
+                              ("XAU/USD", R.T("Riesgo fijo", "Fixed risk"), (46, 204, 113)),
+                              ("GOLD", R.T("Sin martingala", "No martingale"), (245, 197, 66))):
+            im = Image.new("RGBA", (330, 118), (0, 0, 0, 0))
+            d = ImageDraw.Draw(im)
+            d.rounded_rectangle((2, 2, 327, 115), 18, fill=(17, 21, 28, 235), outline=(40, 46, 58, 255), width=2)
+            d.rectangle((16, 22, 22, 96), fill=col + (255,))
+            d.text((40, 38), txt, font=R.F(34), fill=(235, 238, 245), anchor="lm")
+            d.text((40, 82), sub, font=R.F(28, False), fill=col, anchor="lm")
+            a = np.asarray(im)
+            out.append((np.ascontiguousarray(a[:, :, :3]), a[:, :, 3].astype(np.float32) / 255.0))
+        self.tarjetas = out
+
+    def aplicar(self, fr, t):
+        i0 = t * self.VEL
+        k = int(i0)
+        f = i0 - k
+        seg = self.v[k:k + self.PUNTOS + 2]
+        lo, hi = seg.min(), seg.max()
+        if hi - lo < 1e-6:
+            hi = lo + 1
+        xs = (np.arange(len(seg)) - f) * (R.W / self.PUNTOS)
+        ys = self.Y1 - (seg - lo) / (hi - lo) * (self.Y1 - self.Y0)
+        capa = np.zeros_like(fr)
+        n_vis = int(self.PUNTOS * 0.78)  # la punta va al 78 % del ancho
+        for j in range(min(n_vis, len(seg) - 1)):
+            p1, p2 = (int(xs[j]), int(ys[j])), (int(xs[j + 1]), int(ys[j + 1]))
+            col = (46, 204, 113) if seg[j + 1] >= seg[j] else (255, 90, 95)
+            for ancho, k_col in ((26, 0.16), (12, 0.38), (5, 1.0)):
+                cv2.line(capa, p1, p2, tuple(int(c * k_col) for c in col), ancho, cv2.LINE_AA)
+        jx, jy = int(xs[n_vis]), int(ys[n_vis])
+        col = (46, 204, 113) if seg[n_vis] >= seg[n_vis - 1] else (255, 90, 95)
+        r = int(14 + 4 * math.sin(t * 6))
+        cv2.circle(capa, (jx, jy), r + 14, tuple(int(c * 0.25) for c in col), -1, cv2.LINE_AA)
+        cv2.circle(capa, (jx, jy), r, col, -1, cv2.LINE_AA)
+        fr[:] = cv2.addWeighted(fr, 1.0, capa, 0.55, 0)
+        self.solo_tarjetas(fr, t)
+
+    def solo_tarjetas(self, fr, t):
+        # tarjetas: una cada 3,5 s, entra y sale con fundido, alternando lados
+        if self.tarjetas is None:
+            self._hacer_tarjetas()
+        n = int(t // 3.5)
+        local = t - n * 3.5
+        a = min(1.0, local / 0.5, max(0.0, (3.2 - local) / 0.5))
+        if a > 0:
+            rgb, al = self.tarjetas[n % len(self.tarjetas)]
+            x = 40 if n % 2 == 0 else R.W - 370
+            y = 1240 if n % 2 == 0 else 1090
+            _pegar(fr, rgb, al, x, y + int((1 - a) * 20), 0.9 * a)
+
+
+LINEA = _LineaNeon()
+
+
 def efecto(escena, fr, t):
-    """Se aplica a cada cuadro de la clase (render.EFECTO)."""
+    """Se aplica a cada cuadro (render.EFECTO): línea de precio neón (o partículas) y barra de progreso."""
     fr = np.array(fr, copy=True)
-    PARTICULAS.aplicar(fr, getattr(escena, "t0", 0.0) + t)
+    if R.NEON and type(escena).__name__ not in ("Grafico", "Curva"):  # esas ya tienen su propio gráfico
+        if getattr(escena, "dib", None):  # con dibujo: el dibujo es el protagonista, sin línea ni tarjetas
+            pass
+        else:
+            LINEA.aplicar(fr, getattr(escena, "t0", 0.0) + t)
+    elif not R.NEON:
+        PARTICULAS.aplicar(fr, getattr(escena, "t0", 0.0) + t)
     prog = getattr(escena, "progreso", None)
     if prog:
         n, total, k0, k1 = prog
@@ -183,7 +261,7 @@ class AnimTitulo(R.Escena):
         self.y_linea = y - 30
         self.sub = None
         if self.kw.get("sub"):
-            rgb, a = _capa_texto(self.kw["sub"], R.F(44, False), R.ORO)
+            rgb, a = _capa_texto(self.kw["sub"], R.F(44, False), R.VERDE if R.NEON else R.ORO)
             self.sub = (rgb, a, self.y_linea + 70)
         self.num = None
         if self.kw.get("num"):

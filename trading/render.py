@@ -5,6 +5,8 @@ import textwrap
 from pathlib import Path
 
 import cv2
+import os
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
@@ -50,12 +52,23 @@ def pct_voz(v):
 
 
 # ---------- fondo fijo (cabecera + pie) ----------
+NEON = os.getenv("ESTILO_NEON", "1") == "1"  # fondo casi negro con cuadrícula y línea de precio luminosa
+
+
 def _base():
     y = np.linspace(0, 1, H, dtype=np.float32)[:, None]
-    top, bot = np.array([18, 24, 38], np.float32), np.array([6, 8, 14], np.float32)
+    if NEON:
+        top, bot = np.array([14, 17, 22], np.float32), np.array([7, 8, 11], np.float32)
+    else:
+        top, bot = np.array([18, 24, 38], np.float32), np.array([6, 8, 14], np.float32)
     grad = (top * (1 - y) + bot * y).astype(np.uint8)
     im = Image.fromarray(np.repeat(grad[:, None, :], W, axis=1).reshape(H, W, 3))
     d = ImageDraw.Draw(im)
+    if NEON:  # cuadrícula tenue
+        for x in range(0, W, 90):
+            d.line((x, 0, x, H), fill=(22, 26, 33), width=1)
+        for yy in range(0, H, 90):
+            d.line((0, yy, W, yy), fill=(22, 26, 33), width=1)
     logo = Image.open(RAIZ / "docs" / "copia" / "logo.png").convert("RGBA").resize((150, 150), Image.LANCZOS)
     mask = Image.new("L", (150, 150), 0)
     ImageDraw.Draw(mask).ellipse((0, 0, 149, 149), fill=255)
