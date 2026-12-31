@@ -150,8 +150,8 @@ def _frase_beneficio(b):
     if letras and sum(c.isupper() for c in letras) / len(letras) > 0.6:  # todo en mayúsculas
         b = b.lower()
     pal = b.split()
-    if len(pal) > 18:
-        corte = " ".join(pal[:18])
+    if len(pal) > 26:  # los subtítulos ya van por páginas: solo se recortan frases muy largas
+        corte = " ".join(pal[:26])
         k = corte.rfind(",")
         if k < 25:
             return ""
@@ -171,8 +171,8 @@ PRECIO = {"es": "Revisa el precio de hoy, porque cambia seguido.",
           "en": "Check today's price, because it changes often."}
 
 
-_COLGANTES = set("con de del para y o en a que por sin al su sus la las el los un una e u ni "
-                 "with and for of to in on the a an or by at your".split())
+_COLGANTES = set("con de del para y o en a que por sin al su sus la las el los un una e u ni muy más tan "
+                 "with and for of to in on the a an or by at your very more so".split())
 
 
 def _sin_colgantes(x):
