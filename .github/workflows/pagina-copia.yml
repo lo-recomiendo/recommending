@@ -1,0 +1,31 @@
+# Actualiza los resultados y la curva de la guía de copia (docs/copia y docs/copy) con Myfxbook: todos los días 7:23 am Nueva York
+name: pagina-copia
+on:
+  schedule:
+    - cron: "23 12 * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: { group: pagina-copia, cancel-in-progress: false }
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MYFXBOOK_EMAIL: ${{ secrets.MYFXBOOK_EMAIL }}
+      MYFXBOOK_PASSWORD: ${{ secrets.MYFXBOOK_PASSWORD }}
+      MYFXBOOK_CUENTA: ${{ vars.MYFXBOOK_CUENTA }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libcairo2
+      - run: pip install requests cairocffi
+      - run: python trading/pagina.py
+      - name: Subir a la web
+        run: |
+          git config user.name "fabrica-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add docs/copia docs/copy
+          git commit -m "guía de copia: resultados al día" || echo "sin cambios"
+          git pull --rebase && git push
