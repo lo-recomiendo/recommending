@@ -283,6 +283,11 @@ def semanal(s):
     scenes = [Titulo(f"Weekly results of {NOMBRE}.", titulo="Weekly results", sub=f"as of {_date(s['fecha'])}"),
               Numero(f"This week the account {'gained' if wk >= 0 else 'lost'} {pct_voz(abs(wk))}.",
                      etiqueta="This week", valor=wk, sub="Last 7 days")]
+    if wk < 0:  # losing week: put it in perspective, no promises
+        scenes.append(Texto("One bad week doesn't define the journey. Losses are part of any real strategy, "
+                            "and the risk of every trade is set before entering.",
+                            titulo="One bad week doesn't define the journey",
+                            cuerpo="Losses are part of any real strategy. The risk of every trade is set before entering."))
     import stats as _st
     mes = _st.mes_en_curso(s)
     month = MONTHS[int(s["fecha"][5:7]) - 1]
@@ -308,7 +313,9 @@ def semanal(s):
     caption = (f"📊 Week to {_date(s['fecha'])}: {pct(wk)}\n"
                + (f"🗓️ {month} so far: {pct(mes)}\n" if mes is not None else "")
                + f"📈 Total since start: {pct(tot)} · Max drawdown: {pct(dd, False)}\n"
-               f"🤖 {NOMBRE} — gold trading bot (XAUUSD)\n🔎 Data from {s.get('fuente', 'Myfxbook')}\n\n"
+               + ("📉 One bad week doesn't define the journey: what matters is controlled risk and months of results.\n"
+                  if wk < 0 else "")
+               + f"🤖 {NOMBRE} — gold trading bot (XAUUSD)\n🔎 Data from {s.get('fuente', 'Myfxbook')}\n\n"
                f"👉 How to copy it on Axi: link in bio\n{BOTLINE}\n\n{RISK}\n\n{HASHTAGS}")
     return scenes, caption
 

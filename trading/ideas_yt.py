@@ -34,6 +34,14 @@ TEMAS_ES = [
       ("Error 3: esperar ganancias todos los días. Un bot de rupturas puede pasar días sin operar.",
        "Error 3: esperar ganancias diarias")],
      "Los errores no siempre son del bot: a veces son de quien lo usa."),
+    ("Un mal día no define tu camino",
+     [("Hasta la mejor estrategia tiene días y semanas en rojo.",
+       "Toda estrategia tiene días en rojo"),
+      ("Lo que cuenta es el camino completo: meses de resultados, no un solo día.",
+       "Cuenta el camino, no un día"),
+      ("Por eso el riesgo se fija antes: para que un mal día sea solo eso, un mal día.",
+       "Riesgo fijo: un mal día es solo un día")],
+     "Para los días en que el gráfico se pone rojo."),
 ]
 
 GRAFICOS = {
@@ -66,6 +74,11 @@ EN = {
         ("Mistake 3: expecting profits every day. A breakout bot can go days without trading.",
          "Mistake 3: expecting daily profits")],
         "Mistakes aren't always the bot's: sometimes they're the user's."),
+    "Un mal día no define tu camino": ("One bad day doesn't define your journey", [
+        ("Even the best strategy has red days and red weeks.", "Every strategy has red days"),
+        ("What counts is the whole journey: months of results, not a single day.", "The journey counts, not one day"),
+        ("That's why risk is set beforehand: so a bad day is just that, a bad day.", "Fixed risk: a bad day is just a day")],
+        "For the days when the chart turns red."),
 }
 
 EXTRA = {
@@ -118,4 +131,14 @@ EXTRA = {
          ("Example: someone turns the bot off after −2%, and the next week it recovers without them.",
           "Bad timing costs"),
          ("Pick a small risk, let it work and review over months.", "Small risk, review monthly")], {}),
+    "Un mal día no define tu camino": (
+        [("Ejemplo: una estrategia que pierde 1 % un día pero respeta su plan sigue en pie; una que quiere recuperarlo todo de golpe, no.",
+          "Respetar el plan vs. querer recuperar"),
+         ("Error común: subir el riesgo después de un mal día para recuperar rápido.", "Error: subir el riesgo para recuperar"),
+         ("Mira tu curva de meses, no la de hoy. Ahí está la historia real.", "Mira meses, no el día de hoy")],
+        [("Example: a strategy that loses 1% one day but sticks to its plan is still standing; one that tries to win it all back at once isn't.",
+          "Sticking to the plan vs. revenge trading"),
+         ("Common mistake: raising risk after a bad day to recover fast.", "Mistake: raising risk to recover"),
+         ("Look at your months-long curve, not today's. That's the real story.", "Look at months, not today")],
+        {0: "drawdown"}),
 }

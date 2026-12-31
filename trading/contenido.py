@@ -28,6 +28,12 @@ def semanal(s):
                etiqueta="Esta semana", valor=sem,
                sub="Últimos 7 días"),
     ]
+    if not sube:  # semana negativa: ponerla en perspectiva, sin prometer nada
+        escenas.append(Texto("Una semana mala no define el camino. Las pérdidas son parte de cualquier estrategia real, "
+                             "y el riesgo de cada operación ya está fijado antes de entrar.",
+                             titulo="Una semana mala no define el camino",
+                             cuerpo="Las pérdidas son parte de cualquier estrategia real. El riesgo de cada operación "
+                                    "ya está fijado antes de entrar."))
     import stats as _st
     mes = _st.mes_en_curso(s)
     nombre_mes = MESES[int(s["fecha"][5:7]) - 1]
@@ -59,7 +65,9 @@ def semanal(s):
     caption = (f"📊 Semana al {_fecha_txt(s['fecha'])}: {pct(sem)}\n"
                + (f"🗓️ En lo que va de {nombre_mes}: {pct(mes)}\n" if mes is not None else "")
                + f"📈 Acumulado desde el inicio: {pct(tot)} · Caída máxima: {pct(dd, False)}\n"
-               f"🤖 {NOMBRE} — bot en oro (XAUUSD)\n"
+               + ("📉 Una semana mala no define el camino: importan el riesgo controlado y los resultados de meses.\n"
+                  if not sube else "")
+               + f"🤖 {NOMBRE} — bot en oro (XAUUSD)\n"
                f"🔎 Datos de {s.get('fuente', 'Myfxbook')}\n\n"
                f"👉 Cómo copiarla en Axi: link en mi perfil\n{TELEGRAM}\n\n{AVISO_TXT}\n\n{HASHTAGS}")
     return escenas, caption
