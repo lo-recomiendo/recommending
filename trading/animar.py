@@ -181,6 +181,8 @@ def efecto(escena, fr, t):
     if R.NEON and type(escena).__name__ not in ("Grafico", "Curva"):  # esas ya tienen su propio gráfico
         if getattr(escena, "dib", None):  # con dibujo: el dibujo es el protagonista, sin línea ni tarjetas
             pass
+        elif type(escena).__name__ in ("CTA", "CTAEdu", "Aviso", "Tarjetas"):  # mucho texto o botón: nada encima
+            pass
         else:
             LINEA.aplicar(fr, getattr(escena, "t0", 0.0) + t)
     elif not R.NEON:

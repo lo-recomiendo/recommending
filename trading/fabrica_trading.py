@@ -42,7 +42,7 @@ def historia(reel, salida, durs=None):
     d = ImageDraw.Draw(capa)
     txt, f = render.T("LINK EN MI PERFIL ↑", "LINK IN MY BIO ↑"), render.F(44)
     w = d.textlength(txt, font=f)
-    y = 210  # arriba, debajo del nombre de la cuenta: no tapa gráficos ni textos
+    y = 1585  # abajo, entre el aviso de riesgo y la barra de respuesta de Instagram: no tapa el logo ni textos
     d.rounded_rectangle(((render.W - w) / 2 - 30, y, (render.W + w) / 2 + 30, y + 80), 40, fill=render.ORO)
     d.text((render.W / 2, y + 40), txt, font=f, fill="#0E1420", anchor="mm")
     png = salida.with_suffix(".png")
