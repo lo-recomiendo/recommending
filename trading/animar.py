@@ -315,8 +315,10 @@ def animar_escenas(escenas):
         elif type(e) is R.Texto:
             kw = dict(e.kw)
             if "dibujo" not in kw:
-                kw["dibujo"] = IL.elegir(e.voz + " " + kw.get("cuerpo", ""), len(usados), usados)
-                usados.append(kw["dibujo"])
+                d = IL.elegir(e.voz + " " + kw.get("titulo", "") + " " + kw.get("cuerpo", ""), len(usados), usados)
+                if d:
+                    kw["dibujo"] = d
+                    usados.append(d)
             n = AnimTexto(e.voz, **kw)
         else:
             n = e

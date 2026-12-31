@@ -524,48 +524,276 @@ def drawdown(c, w, h, p, t):
         _texto(c, "Drawdown", xs[7] + 80, ys[10] + 40, 28, ROJO)
 
 
+# ---------- dibujos nuevos (temas que antes no tenían dibujo propio) ----------
+def billetera(c, w, h, p, t):
+    """Dinero: billetera con monedas que entran (depositar, retirar, dólares)."""
+    cx, cy = w / 2, h / 2 + 40
+    for k in range(4):
+        f = ((t * 0.7 + k * 0.25) % 1.0)
+        y = cy - 230 + f * 170
+        c.set_source_rgba(*ORO, 1 - f * 0.6)
+        c.arc(cx - 60 + k * 40, y, 26, 0, 2 * math.pi)
+        c.fill()
+        _texto(c, "$", cx - 60 + k * 40, y + 10, 28, OSCURO)
+    _rrect(c, cx - 190, cy - 70, 380, 200, 28)
+    g = cairo.LinearGradient(0, cy - 70, 0, cy + 130)
+    g.add_color_stop_rgb(0, 0.20, 0.55, 0.38)
+    g.add_color_stop_rgb(1, 0.08, 0.32, 0.20)
+    c.set_source(g)
+    c.fill()
+    _rrect(c, cx + 70, cy - 5, 140, 70, 18)
+    c.set_source_rgb(0.10, 0.25, 0.16)
+    c.fill()
+    c.set_source_rgb(*ORO)
+    c.arc(cx + 120, cy + 30, 14, 0, 2 * math.pi)
+    c.fill()
+    _texto(c, L("Tu dinero, en tu cuenta", "Your money, in your account"), w / 2, h - 18, 28, VERDE)
+
+
+def comentarios(c, w, h, p, t):
+    """Burbujas de chat que aparecen (dudas, comentarios, preguntas)."""
+    burbujas = [(w * 0.30, h * 0.30, 300, 90, VERDE, "?"), (w * 0.66, h * 0.52, 280, 90, ORO, "..."),
+                (w * 0.36, h * 0.74, 320, 90, (0.35, 0.55, 0.95), "?")]
+    for i, (x, y, bw, bh, col, s) in enumerate(burbujas):
+        a = _e((t - i * 0.5) / 0.4)
+        if a <= 0:
+            continue
+        c.save()
+        c.translate(x, y)
+        c.scale(a, a)
+        _rrect(c, -bw / 2, -bh / 2, bw, bh, 40)
+        c.set_source_rgba(*col, 0.9)
+        c.fill()
+        c.move_to(-bw / 2 + 40, bh / 2 - 4)
+        c.line_to(-bw / 2 + 20, bh / 2 + 30)
+        c.line_to(-bw / 2 + 80, bh / 2 - 4)
+        c.close_path()
+        c.fill()
+        _texto(c, s, 0, 16, 48, OSCURO)
+        c.restore()
+
+
+def emociones(c, w, h, p, t):
+    """Pulso: línea agitada en rojo (miedo, ambición) que se calma en verde (disciplina)."""
+    _panel(c, w, h, p)
+    x0, x1, cy = 50, w - 50, h / 2
+    n = 90
+    xs = np.linspace(x0, x1, n)
+    pts = []
+    for i, x in enumerate(xs):
+        f = i / n
+        amp = 120 * (1 - f) ** 1.5 + 6
+        pts.append((x, cy + amp * math.sin(i * 1.3 + t * 6) * (1 if i % 2 else -0.6)))
+    k = _e(t / 2.2)
+    mitad = int(n * 0.55)
+    _linea_parcial(c, pts[:mitad + 1], min(1, k / 0.55), ROJO, 6)
+    if k > 0.55:
+        _linea_parcial(c, pts[mitad:], (k - 0.55) / 0.45, VERDE, 6)
+    _texto(c, L("Miedo · Ambición", "Fear · Greed"), w * 0.28, 60, 28, ROJO)
+    if k > 0.6:
+        _texto(c, L("Disciplina", "Discipline"), w * 0.75, 60, 30, VERDE)
+
+
+def alerta(c, w, h, p, t):
+    """Señal de advertencia que late (estafas, errores, cuidado)."""
+    cx, cy = w / 2, h / 2 + 10
+    for k in range(3):
+        r = ((t * 80 + k * 70) % 210) + 80
+        c.set_source_rgba(*ROJO, max(0, 0.45 - r / 470))
+        c.set_line_width(5)
+        c.arc(cx, cy, r, 0, 2 * math.pi)
+        c.stroke()
+    s = (0.6 + 0.4 * _e(t / 0.5)) * (1 + 0.04 * math.sin(t * 6))
+    c.save()
+    c.translate(cx, cy)
+    c.scale(s, s)
+    c.move_to(0, -150)
+    c.line_to(150, 115)
+    c.line_to(-150, 115)
+    c.close_path()
+    c.set_source_rgb(*ORO)
+    c.set_line_join(cairo.LINE_JOIN_ROUND)
+    c.set_line_width(24)
+    c.stroke_preserve()
+    c.fill()
+    _rrect(c, -14, -70, 28, 110, 12)
+    c.set_source_rgb(*OSCURO)
+    c.fill()
+    c.arc(0, 78, 16, 0, 2 * math.pi)
+    c.fill()
+    c.restore()
+    _texto(c, L("¡Cuidado!", "Watch out!"), w / 2, h - 18, 30, ROJO)
+
+
+def martingala(c, w, h, p, t):
+    """Lotes que se duplican tras cada pérdida hasta reventar."""
+    _panel(c, w, h, p)
+    lotes = [0.01, 0.02, 0.04, 0.08, 0.16, 0.32, 0.64, 1.28]
+    x0, x1, base = 60, w - 50, h - 60
+    paso = (x1 - x0) / len(lotes)
+    for i, l in enumerate(lotes):
+        a = _e((t - i * 0.3) / 0.35)
+        if a <= 0:
+            continue
+        v = (h - 170) * (i + 1) / len(lotes) * (1.0 if i < 7 else 1.0)
+        v = (h - 170) * (2 ** i) / 2 ** 7
+        col = ROJO if i >= 5 else ORO
+        c.set_source_rgb(*col)
+        c.rectangle(x0 + i * paso + 6, base - max(6, v) * a, paso - 12, max(6, v) * a)
+        c.fill()
+        _texto(c, f"{l:g}", x0 + i * paso + paso / 2, base + 34, 20, GRIS)
+    _texto(c, L("x2 después de cada pérdida", "x2 after every loss"), w / 2, 50, 28, ROJO)
+
+
+def checklist(c, w, h, p, t):
+    """Lista que se va marcando (pasos, resumen, requisitos)."""
+    _panel(c, w, h, p)
+    n = 4
+    y0 = 70
+    paso = (h - 120) / n
+    for i in range(n):
+        y = y0 + i * paso + paso / 2
+        a = _e((t - i * 0.55) / 0.4)
+        _rrect(c, 70, y - 30, 60, 60, 12)
+        c.set_source_rgb(*BORDE)
+        c.fill()
+        c.set_source_rgba(1, 1, 1, 0.18)
+        _rrect(c, 160, y - 12, (w - 260) * (0.95 - 0.15 * (i % 2)), 24, 12)
+        c.fill()
+        if a > 0:
+            _linea_parcial(c, [(82, y), (97, y + 16), (122, y - 18)], a, VERDE, 9)
+
+
+def compra_venta(c, w, h, p, t):
+    """Flechas de comprar (sube) y vender (baja)."""
+    for lado, col, txt, sgn in ((-1, VERDE, L("COMPRA", "BUY"), -1), (1, ROJO, L("VENTA", "SELL"), 1)):
+        cx = w / 2 + lado * w * 0.22
+        off = 18 * math.sin(t * 2.5 + (0 if lado < 0 else math.pi))
+        a = _e(t / 0.5)
+        c.save()
+        c.translate(cx, h / 2 + off)
+        c.scale(a, a * sgn * -1)
+        c.move_to(0, -150)
+        c.line_to(110, -20)
+        c.line_to(40, -20)
+        c.line_to(40, 120)
+        c.line_to(-40, 120)
+        c.line_to(-40, -20)
+        c.line_to(-110, -20)
+        c.close_path()
+        c.set_source_rgb(*col)
+        c.fill()
+        c.restore()
+        _texto(c, txt, cx, h - 14, 30, col)
+
+
+def broker(c, w, h, p, t):
+    """Edificio de un broker regulado con sello de verificado."""
+    cx, base = w / 2, h - 50
+    a = _e(t / 0.6)
+    c.set_source_rgb(0.20, 0.25, 0.34)
+    c.move_to(cx - 230, base - 260 * a)
+    c.line_to(cx, base - 360 * a)
+    c.line_to(cx + 230, base - 260 * a)
+    c.close_path()
+    c.fill()
+    for i in range(5):
+        x = cx - 190 + i * 95
+        c.rectangle(x - 18, base - 250 * a, 36, 220 * a)
+        c.fill()
+    c.rectangle(cx - 240, base - 30, 480, 30)
+    c.fill()
+    b = _e((t - 0.8) / 0.4)
+    if b > 0:
+        c.set_source_rgb(*VERDE)
+        c.arc(cx + 190, base - 300, 55 * b, 0, 2 * math.pi)
+        c.fill()
+        _linea_parcial(c, [(cx + 165, base - 300), (cx + 183, base - 280), (cx + 215, base - 320)], b, BLANCO, 10)
+    _texto(c, "BROKER", cx, base - 280 * a + 6, 30, ORO)
+
+
 DIBUJOS = {
     "velas_media": velas_media, "rsi": rsi, "macd": macd, "bollinger": bollinger,
     "soporte": soporte_resistencia, "breakout": breakout, "robot": robot, "oro": oro, "escudo": escudo,
     "lupa": lupa, "reloj": reloj, "balanza": balanza, "telefono": telefono, "compuesto": interes_compuesto,
-    "drawdown": drawdown,
+    "drawdown": drawdown, "billetera": billetera, "comentarios": comentarios, "emociones": emociones,
+    "alerta": alerta, "martingala": martingala, "checklist": checklist, "compra_venta": compra_venta,
+    "broker": broker,
 }
 
+# Palabras clave (raíces: coinciden al inicio de una palabra). El orden es la prioridad en caso de empate.
 PALABRAS = [
-    ("rsi", ["rsi", L("sobrecompra", "overbought"), L("sobreventa", "oversold"), "overbought", "oversold"]),
+    ("martingala", ["martingal", "lote", "lot", "duplic", "dobla", "double", "doubling", "multiplic"]),
+    ("rsi", ["rsi", "sobrecompra", "sobreventa", "overbought", "oversold"]),
     ("macd", ["macd", "momentum", "impulso"]),
-    ("bollinger", ["bollinger", "volatilidad", "volatility"]),
-    ("breakout", ["breakout", "rompe", "ruptura", "break"]),
+    ("bollinger", ["bollinger", "volatil"]),
+    ("breakout", ["breakout", "rompe", "rompi", "ruptura", "break"]),
     ("soporte", ["soporte", "resistencia", "support", "resistance", "rebota", "bounce", "rango", "range"]),
-    ("velas_media", ["vela", "candle", "media móvil", "moving average", "tendencia", "trend", "gráfico", "chart"]),
-    ("escudo", ["stop loss", "stop", "protege", "protect", "riesgo", "risk", "estafa", "scam", "seguro", "safe"]),
-    ("drawdown", ["drawdown", "caída", "drop", "pérdida", "loss", "pierde", "lose"]),
-    ("balanza", ["ganancia", "profit", "comisión", "fee", "vs", "riesgo/beneficio", "reward"]),
-    ("compuesto", ["compuesto", "compound", "crece", "grow", "interés", "interest"]),
-    ("reloj", ["horario", "hora", "hour", "time", "paciencia", "patience", "días", "days", "semana", "week", "mes", "month"]),
-    ("oro", ["oro", "gold", "xau"]),
-    ("robot", ["bot", "algoritm", "automát", "automat", "reglas", "rules", "código", "code"]),
-    ("telefono", ["copia", "copy", "app", "cuenta", "account", "axi"]),
-    ("lupa", ["revisa", "check", "mira", "look", "myfxbook", "verific", "analiz"]),
+    ("alerta", ["estafa", "scam", "fraud", "cuidado", "careful", "señal de alerta", "red flag", "peligr", "danger",
+                "error", "mistake", "advert", "warning", "promet", "promis", "garantiz", "guarante"]),
+    ("emociones", ["emoci", "emotion", "miedo", "fear", "ambici", "greed", "nervi", "nervous", "ansie", "anxi",
+                   "calma", "calm", "disciplin", "venganza", "revenge", "impulsiv", "frustr", "cansa", "tired",
+                   "duda,", "paciencia", "patience", "psicolog", "psycholog"]),
+    ("escudo", ["stop loss", "stop", "protege", "protect", "riesgo", "risk", "seguro", "safe"]),
+    ("drawdown", ["drawdown", "caída", "caida", "drop", "pérdida", "perdida", "loss", "losses", "pierde", "lose",
+                  "rojo", "red", "baja", "bajar"]),
+    ("compra_venta", ["compra", "comprar", "buy", "vend", "sell", "corto", "en corto", "going short", "cfd"]),
+    ("broker", ["broker", "regulad", "regulat", "plataforma", "platform", "licencia", "license"]),
+    ("billetera", ["dinero", "money", "deposit", "retir", "withdraw", "dólar", "dolar", "dollar", "monto", "amount",
+                   "capital", "fondos", "funds", "pagar", "pay", "invert", "invest", "$"]),
+    ("compuesto", ["compuesto", "compound", "crece", "crecimiento", "grow", "interés", "interest"]),
+    ("balanza", ["ganancia", "profit", "comisión", "comision", "fee", "vs", "beneficio", "reward", "compar"]),
+    ("checklist", ["paso", "step", "resumen", "summary", "lista", "checklist", "requisit", "requirement",
+                   "documento", "document", "primero", "segundo", "tercer"]),
+    ("comentarios", ["comentario", "comment", "pregunta", "question", "duda", "doubt", "escríbe", "escribe"]),
+    ("reloj", ["horario", "hora", "horas", "hour", "time", "tiempo", "días", "dias", "days", "semana", "week",
+               "mes", "meses", "month", "año", "year", "milisegundo", "millisecond", "duerme", "sleep", "24"]),
+    ("oro", ["oro", "gold", "xau", "onza", "ounce"]),
+    ("robot", ["bot", "algoritm", "automát", "automat", "regla", "rule", "código", "code", "programa", "program", "servidor", "server", "vps", "computadora", "computer", "nube", "cloud"]),
+    ("telefono", ["copia", "copiar", "copy", "app", "tu cuenta", "su cuenta", "una cuenta", "la cuenta", "mi cuenta", "cuenta en", "account", "axi", "celular", "phone"]),
+    ("lupa", ["revisa", "check", "mira", "look", "myfxbook", "verific", "analiz", "analy", "backtest", "historial",
+              "history", "estadístic", "statistic"]),
+    ("velas_media", ["vela", "candle", "media móvil", "moving average", "tendencia", "trend", "gráfico", "grafico",
+                     "chart", "precio", "price"]),
 ]
+# Palabras muy comunes (días, meses...) cuentan la mitad para no tapar el tema principal
+PESO = {"reloj": 0.5}
 ROTACION = ["velas_media", "robot", "oro", "rsi", "lupa", "macd", "escudo", "bollinger", "balanza", "reloj"]
 
 
-def elegir(texto, k, usados=None):
-    """Elige el dibujo: el que mejor coincide con las palabras de la escena, sin repetir los 3 anteriores
-    y prefiriendo los menos usados en el video."""
+def _puntos(texto):
+    """Puntaje de cada dibujo según cuántas palabras clave de la escena coinciden (al inicio de palabra)."""
+    import re
+    t = " " + re.sub(r"\s+", " ", texto.lower()) + " "
+    pts = {}
+    for orden, (n, pals) in enumerate(PALABRAS):
+        k = 0
+        for pal in pals:
+            if pal == "$":
+                k += t.count("$") > 0
+            else:
+                k += len(re.findall(r"(?<![a-záéíóúñü0-9])" + re.escape(pal), t))
+        if k:
+            pts[n] = (k * PESO.get(n, 1.0), -orden)
+    return pts
+
+
+def elegir(texto, k=0, usados=None):
+    """Elige el dibujo que corresponde a lo que se narra. Si nada coincide devuelve None
+    (la escena queda sin dibujo y se ve la línea de precio). Evita repetir el dibujo de la escena anterior
+    y no usa el mismo más de 3 veces en un video, salvo que sea el único que corresponde."""
     usados = usados or []
-    t = texto.lower()
-    recientes = set(usados[-3:])
-    cuenta = {n: usados.count(n) for n in DIBUJOS}
-    candidatos = [n for n, pals in PALABRAS if any(p in t for p in pals) and n not in recientes]
-    if candidatos:
-        menor = min(cuenta[n] for n in candidatos)
-        for n in candidatos:  # respeta el orden de prioridad de PALABRAS
-            if cuenta[n] == menor and cuenta[n] < 3:
-                return n
-    libres = [n for n in DIBUJOS if n not in recientes]
-    return min(libres, key=lambda n: (cuenta[n], (ROTACION + list(DIBUJOS)).index(n)))
+    t0 = texto.lower().lstrip()
+    if t0.startswith(("en resumen", "resumen", "quick recap", "in short", "recap")):
+        return "checklist"  # escena de repaso: lista que se marca
+    pts = _puntos(texto)
+    if not pts:
+        return None
+    orden = sorted(pts, key=lambda n: pts[n], reverse=True)
+    for n in orden:
+        if (not usados or usados[-1] != n) and usados.count(n) < 3:
+            return n
+    return None
 
 
 def render(nombre, w, h, t, lang="es"):
