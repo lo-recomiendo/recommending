@@ -493,8 +493,9 @@ def _por_titulo(lista):
 
 import nuevos as _nuevos
 import ideas_yt as _ideas
+import copia_axi as _copia
 
-_todos = _por_titulo(TEMAS + BASICOS + ALGO + _nuevos.TEMAS_ES + _ideas.TEMAS_ES)
+_todos = _por_titulo(TEMAS + BASICOS + ALGO + _nuevos.TEMAS_ES + _ideas.TEMAS_ES + _copia.TEMAS_ES)
 _ORDEN = [
     "¿Qué es el trading?", "¿Qué es el trading algorítmico?", "Tu cuenta, a tu nombre", "Algorítmico vs. manual",
     "¿Qué es el XAUUSD?", "Cómo opera el bot", "No opera todos los días", "Sin rejilla ni martingala",
@@ -527,6 +528,16 @@ _ins = []
 for _k, _t in enumerate(_ideas.TEMAS_ES):
     _ins += [_t[0]] + ([_cola[_k]] if _k < len(_cola) else [])
 _ORDEN[:] = _ORDEN[:_ini] + _ins + _cola[len(_ideas.TEMAS_ES):]
+# serie "Copy trading con Axi": desde el tema 18 (ya publicados 0-17), un día sí y otro no
+_ini = 18 - 2
+_cola = [t for t in _ORDEN[_ini:] if t not in _copia.SERIE]
+_ins = []
+for _k in range(max(len(_copia.SERIE), len(_cola))):
+    if _k < len(_copia.SERIE):
+        _ins.append(_copia.SERIE[_k])
+    if _k < len(_cola):
+        _ins.append(_cola[_k])
+_ORDEN[:] = [t for t in _ORDEN[:_ini] if t not in _copia.SERIE] + _ins
 TEMAS[:] = [_todos["¿Qué es el copy trading?"]] * 2 + [_todos[t] for t in _ORDEN]
 
 
@@ -548,3 +559,4 @@ GRAFICOS = {
 }
 GRAFICOS.update(_nuevos.GRAFICOS)
 GRAFICOS.update(_ideas.GRAFICOS)
+GRAFICOS.update(_copia.GRAFICOS)

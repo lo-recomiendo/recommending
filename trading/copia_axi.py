@@ -1,0 +1,145 @@
+"""Serie "Copy trading con Axi": lecciones prácticas sobre cómo copiar y sobre el broker.
+Se publican intercaladas (un día sí y otro no) desde el tema 18, junto con las lecciones de copia que ya existían.
+Datos de Axi revisados en dic. 2026 (app Axi Copy Trading y centro de ayuda de Axi). Sin promesas de ganancia."""
+
+TEMAS_ES = [
+    ("Copy trading paso a paso",
+     [("Paso uno: abre tu cuenta en Axi, a tu nombre, y verifica tu identidad.",
+       "1. Abre y verifica tu cuenta en Axi"),
+      ("Paso dos: deposita en tu cuenta y descarga la app Axi Copy Trading.",
+       "2. Deposita y descarga la app"),
+      ("Paso tres: en la app, busca la estrategia, revisa sus números, elige el monto y toca copiar.",
+       "3. Busca, revisa, elige el monto y copia")],
+     "Todo el proceso de copiar una estrategia, de principio a fin."),
+    ("¿Qué es un broker?",
+     [("Un broker es la empresa que te conecta con el mercado para comprar y vender.",
+       "Te conecta con el mercado"),
+      ("Ahí abres tu cuenta, depositas tu dinero y ves tus operaciones.",
+       "Tu cuenta y tu dinero están en el broker"),
+      ("Por eso importa elegir uno conocido, con años en el mercado y licencias de reguladores.",
+       "Elige uno con trayectoria y licencias")],
+     "Antes de copiar a alguien, entiende dónde queda tu dinero."),
+    ("¿Cuánto necesito para empezar a copiar?",
+     [("En Axi no hay un monto mínimo obligatorio para copiar.",
+       "No hay mínimo obligatorio para copiar"),
+      ("Pero con muy poco dinero, algunas operaciones pueden quedar por debajo del lote mínimo.",
+       "Con muy poco, algunas operaciones no se copian igual"),
+      ("Lo sano es empezar con un monto que puedas perder sin afectar tu vida.",
+       "Empieza con lo que puedes perder")],
+     "La pregunta que más me hacen, respondida sin rodeos."),
+    ("Copiar operaciones abiertas o solo nuevas",
+     [("Al copiar, la app te deja elegir si copias las operaciones que ya están abiertas.",
+       "Puedes copiar las que ya están abiertas…"),
+      ("Si las copias, entras al precio de ahora, no al precio al que entró la estrategia.",
+       "…pero entras al precio de ahora"),
+      ("Si no, empiezas a copiar desde la próxima operación nueva.",
+       "…o empiezas con la próxima operación")],
+     "Una opción de la app que casi nadie explica."),
+    ("Verifica tu cuenta en Axi",
+     [("Como todo broker serio, Axi te pide verificar tu identidad antes de operar.",
+       "El broker verifica tu identidad"),
+      ("Normalmente piden un documento de identidad y un comprobante de domicilio.",
+       "Documento de identidad y comprobante de domicilio"),
+      ("Es una medida contra fraudes. Desconfía de cualquier broker que no te pida nada.",
+       "Si no te piden nada, desconfía")],
+     "Por qué te piden documentos y por qué es buena señal."),
+]
+
+GRAFICOS = {}
+
+EN = {
+    "Copy trading paso a paso": ("Copy trading step by step", [
+        ("Step one: open your Axi account in your own name and verify your identity.", "1. Open and verify your Axi account"),
+        ("Step two: fund your account and download the Axi Copy Trading app.", "2. Fund it and download the app"),
+        ("Step three: in the app, find the strategy, check its numbers, choose the amount and tap copy.",
+         "3. Find, check, choose the amount, copy")],
+        "The whole process of copying a strategy, from start to finish."),
+    "¿Qué es un broker?": ("What is a broker?", [
+        ("A broker is the company that connects you to the market to buy and sell.", "It connects you to the market"),
+        ("That's where you open your account, deposit your money and see your trades.", "Your account and money are at the broker"),
+        ("That's why it matters to pick a well-known one, with years in the market and licenses from regulators.",
+         "Pick one with a track record and licenses")],
+        "Before copying anyone, understand where your money is."),
+    "¿Cuánto necesito para empezar a copiar?": ("How much do I need to start copying?", [
+        ("At Axi there's no required minimum amount to copy.", "No required minimum to copy"),
+        ("But with very little money, some trades can fall below the minimum lot size.",
+         "With very little, some trades won't copy the same"),
+        ("The healthy approach is to start with an amount you can lose without hurting your life.",
+         "Start with what you can afford to lose")],
+        "The question I get the most, answered straight."),
+    "Copiar operaciones abiertas o solo nuevas": ("Copy open trades or only new ones", [
+        ("When you copy, the app lets you choose whether to copy trades that are already open.",
+         "You can copy trades already open…"),
+        ("If you do, you enter at today's price, not the price the strategy entered at.", "…but you enter at today's price"),
+        ("If not, you start copying from the next new trade.", "…or start with the next trade")],
+        "An app option almost nobody explains."),
+    "Verifica tu cuenta en Axi": ("Verify your Axi account", [
+        ("Like any serious broker, Axi asks you to verify your identity before trading.", "The broker verifies your identity"),
+        ("They usually ask for an ID document and a proof of address.", "ID document and proof of address"),
+        ("It's an anti-fraud measure. Be wary of any broker that asks for nothing.", "If they ask for nothing, be wary")],
+        "Why they ask for documents, and why it's a good sign."),
+}
+
+EXTRA = {
+    "Copy trading paso a paso": (
+        [("Antes de tocar copiar, mira la caída máxima y cuánto tiempo lleva la estrategia.",
+          "Revisa caída máxima y tiempo"),
+         ("Error común: copiar con todo tu dinero el primer día.", "Error: entrar con todo"),
+         ("La guía completa con capturas está en el link de mi perfil.", "Guía paso a paso en mi perfil")],
+        [("Before tapping copy, check the max drawdown and how long the strategy has been running.",
+          "Check max drawdown and history"),
+         ("Common mistake: copying with all your money on day one.", "Mistake: going all in"),
+         ("The full guide with screenshots is in the link in my profile.", "Step-by-step guide in my profile")], {}),
+    "¿Qué es un broker?": (
+        [("Axi opera desde 2007 y tiene licencias en varios países, como Reino Unido y Australia.",
+          "Axi: desde 2007, varias licencias"),
+         ("Error común: depositar en una plataforma desconocida porque promete mucho.",
+          "Error: plataformas que prometen mucho"),
+         ("Recuerda: un buen broker no evita las pérdidas del trading; solo cuida cómo se maneja tu cuenta.",
+          "Un broker no evita pérdidas")],
+        [("Axi has operated since 2007 and holds licenses in several countries, like the UK and Australia.",
+          "Axi: since 2007, several licenses"),
+         ("Common mistake: depositing on an unknown platform because it promises a lot.",
+          "Mistake: platforms that promise a lot"),
+         ("Remember: a good broker doesn't prevent trading losses; it just handles your account properly.",
+          "A broker doesn't prevent losses")], {}),
+    "¿Cuánto necesito para empezar a copiar?": (
+        [("Ejemplo: si la operación más pequeña posible es 0,01 lotes, con muy poco capital tu copia no puede ser más chica.",
+          "El lote mínimo es 0,01"),
+         ("Error común: pedir prestado para copiar.", "Error: usar dinero prestado"),
+         ("Empieza pequeño, mira cómo se comporta varios meses y decide después.", "Empieza pequeño y observa")],
+        [("Example: if the smallest possible trade is 0.01 lots, with very little capital your copy can't be any smaller.",
+          "Minimum lot is 0.01"),
+         ("Common mistake: borrowing money to copy.", "Mistake: borrowed money"),
+         ("Start small, watch how it behaves for a few months, then decide.", "Start small and watch")], {}),
+    "Copiar operaciones abiertas o solo nuevas": (
+        [("Ejemplo: si una operación ya ganó mucho, entrar tarde te da menos margen y el mismo riesgo.",
+          "Entrar tarde: menos margen, mismo riesgo"),
+         ("También verás la opción de redondear al lote mínimo, para no saltarte operaciones pequeñas.",
+          "Opción: redondear al lote mínimo"),
+         ("Si dudas, lo más simple es empezar con la próxima operación nueva.", "Si dudas: solo nuevas")],
+        [("Example: if a trade is already well in profit, entering late gives you less room and the same risk.",
+          "Late entry: less room, same risk"),
+         ("You'll also see an option to round up to the minimum lot, so small trades aren't skipped.",
+          "Option: round up to minimum lot"),
+         ("If in doubt, the simplest is to start with the next new trade.", "If in doubt: new trades only")], {}),
+    "Verifica tu cuenta en Axi": (
+        [("Usa siempre tus propios datos: la cuenta tiene que estar a tu nombre.", "Siempre a tu nombre"),
+         ("Error común: dejar la verificación a medias y no poder depositar ni retirar.",
+          "Error: dejar la verificación a medias"),
+         ("Nunca le pases tus documentos ni tu contraseña a quien te ofrece ayuda por mensaje.",
+          "Tus documentos, solo al broker")],
+        [("Always use your own details: the account must be in your name.", "Always in your name"),
+         ("Common mistake: leaving verification half done and not being able to deposit or withdraw.",
+          "Mistake: half-done verification"),
+         ("Never send your documents or password to someone offering help by message.",
+          "Your documents go only to the broker")], {}),
+}
+
+# Orden de la serie: nuevas + las de copia que ya existían, en el orden en que conviene aprenderlas
+SERIE = [
+    "Copy trading paso a paso", "Cómo copiar en Axi", "¿Qué es un broker?", "¿Cuánto necesito para empezar a copiar?",
+    "Verifica tu cuenta en Axi", "La app Axi Copy Trading", "Copiar operaciones abiertas o solo nuevas",
+    "Cómo elegir a quién copiar", "Cuánto asignar", "Copia proporcional", "¿Axi es un broker regulado?",
+    "Retiros: los haces tú", "Paras cuando quieras", "¿Qué copio exactamente?",
+]
