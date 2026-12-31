@@ -92,6 +92,22 @@ def _parece_ingles(texto):
     return bool(w) and sum(x in _INGLES for x in w) / len(w) >= 0.15
 
 
+class _GoogleGtx:
+    """Traductor de Google por su API pública (translate.googleapis.com, cliente gtx).
+    Es otra puerta distinta a la de deep_translator, así que sirve cuando esa queda bloqueada."""
+
+    def __init__(self, idioma):
+        self.idioma = idioma
+
+    def translate(self, texto):
+        import requests
+        r = requests.get("https://translate.googleapis.com/translate_a/single",
+                         params={"client": "gtx", "sl": "en", "tl": self.idioma, "dt": "t", "q": texto},
+                         timeout=20, headers={"User-Agent": "Mozilla/5.0"})
+        r.raise_for_status()
+        return "".join(seg[0] for seg in r.json()[0] if seg and seg[0])
+
+
 def _traducir(textos, idioma, respaldo=None):
     """Traduce los beneficios (que vienen de Amazon en inglés) al idioma del reel, frase por frase.
 
@@ -100,10 +116,10 @@ def _traducir(textos, idioma, respaldo=None):
     if idioma == "en" or not textos:
         return textos
     import time
-    proveedores = []
+    proveedores = [lambda: _GoogleGtx(idioma)]
     try:
         from deep_translator import GoogleTranslator, MyMemoryTranslator
-        proveedores = [lambda: GoogleTranslator(source="en", target=idioma),
+        proveedores += [lambda: GoogleTranslator(source="en", target=idioma),
                        lambda: GoogleTranslator(source="en", target=idioma),
                        lambda: MyMemoryTranslator(source="en-US", target="es-MX" if idioma == "es" else idioma)]
     except Exception as e:  # noqa: BLE001
