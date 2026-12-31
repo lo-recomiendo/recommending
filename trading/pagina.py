@@ -52,9 +52,7 @@ def _bloque(s, lang):
         ("Últimos 7 días" if es else "Last 7 days", _pct(s["semana"], lang=lang), "g" if s["semana"] >= 0 else "r"),
         ("Drawdown máximo" if es else "Max drawdown", _pct(s["dd"], False, lang), "r"),
     ]
-    if cierres:
-        filas += [("Operaciones ganadoras" if es else "Winning trades", _pct(gan / len(cierres) * 100, False, lang), ""),
-                  ("Operaciones cerradas" if es else "Closed trades", str(len(cierres)), "")]
+    # (número de operaciones y % ganadoras no se muestran: el historial de la API de Myfxbook puede venir incompleto)
     if len(filas) % 2:  # la cuadrícula es de 2 columnas
         filas.append(("Mercado" if es else "Market", "Oro (XAUUSD)" if es else "Gold (XAUUSD)", ""))
     intro = (f"Datos de la cuenta real en Myfxbook al {_fecha(s['fecha'], lang)} (inicio: {_mes_anio(s['inicio'], lang)}). "
