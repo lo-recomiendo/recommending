@@ -59,10 +59,10 @@ def _bajar(url, destino):
     return destino
 
 
-def _corto(texto, palabras=12):
-    t = texto.split(":")[-1] if len(texto.split(":")[0]) < 40 else texto  # quita "TÍTULO EN MAYÚSCULAS:"
-    w = t.replace("|", " ").split()
-    return " ".join(w[:palabras]).rstrip(",.;") if w else ""
+def _corto(texto, palabras=45):
+    """Viñeta de Amazon limpia y completa (el guion luego quita el título y elige la frase)."""
+    w = texto.replace("|", " ").split()
+    return " ".join(w[:palabras]).rstrip(",;") if w else ""
 
 
 def _nombre(titulo):
@@ -353,7 +353,7 @@ def buscar(n, excluir):
                 pass
         if not rutas:
             continue
-        puntos = [_corto(p) for p in it["puntos"] if _corto(p)][:3] or [_corto(it["titulo"])]
+        puntos = [_corto(p) for p in it["puntos"] if _corto(p)][:5] or [_corto(it["titulo"])]
         nombre = _nombre(it["titulo"])
         nuevas.append({"asin": it["asin"], "nombre": nombre, "beneficios": "|".join(puntos),
                        "imagenes": ";".join(rutas), "hashtags": HASHTAGS_BASE,
