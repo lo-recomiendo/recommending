@@ -166,8 +166,8 @@ def _frase_beneficio(b):
     if letras and sum(c.isupper() for c in letras) / len(letras) > 0.6:  # todo en mayúsculas
         b = b.lower()
     pal = b.split()
-    if len(pal) > 26:  # los subtítulos ya van por páginas: solo se recortan frases muy largas
-        corte = " ".join(pal[:26])
+    if len(pal) > 20:  # frase larga: se corta en la última coma (nunca a mitad de una idea)
+        corte = " ".join(pal[:20])
         k = corte.rfind(",")
         if k < 25:
             return ""
@@ -202,7 +202,16 @@ def _sin_colgantes(x):
 def _plantilla(p, idioma):
     nombre_es, frases_es = tipo_es(p["nombre"]) if idioma == "es" else (None, None)
     frases = [_frase_beneficio(b) for b in p["beneficios"].split("|")]
-    frases = [f for f in frases if len(f.split()) >= 4][:4]
+    frases = [f for f in frases if len(f.split()) >= 4]
+    elegidas, total = [], 0  # hasta 4 beneficios, sin pasar de ~50 palabras (reel de 30 a 45 s)
+    for f in frases:
+        if len(elegidas) >= 4 or (len(elegidas) >= 3 and total + len(f.split()) > 50):
+            break
+        if total + len(f.split()) > 60:
+            continue
+        elegidas.append(f)
+        total += len(f.split())
+    frases = elegidas
     puntos = _traducir(frases, idioma, respaldo=frases_es) if idioma != "en" else frases
     if not puntos or len(puntos) < 3:
         print("  ! traducción incompleta: completo con frases del tipo de producto")
