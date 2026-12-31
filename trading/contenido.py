@@ -529,13 +529,13 @@ for _k, _t in enumerate(_ideas.TEMAS_ES):
     _ins += [_t[0]] + ([_cola[_k]] if _k < len(_cola) else [])
 _ORDEN[:] = _ORDEN[:_ini] + _ins + _cola[len(_ideas.TEMAS_ES):]
 # serie "Copy trading con Axi": desde el tema 18 (ya publicados 0-17), 2 por semana
-# (una lección de copia y luego 3 o 4 de trading, alternando: ~cada 3,5 días)
+# (una lección de copia y luego 2 o 3 de trading, alternando: cada 3 o 4 días)
 _ini = 18 - 2
 _cola = [t for t in _ORDEN[_ini:] if t not in _copia.SERIE]
 _ins, _j = [], 0
 for _k, _t in enumerate(_copia.SERIE):
     _ins.append(_t)
-    _n = 3 if _k % 2 == 0 else 4
+    _n = 2 if _k % 2 == 0 else 3
     _ins += _cola[_j:_j + _n]
     _j += _n
 _ins += _cola[_j:]
