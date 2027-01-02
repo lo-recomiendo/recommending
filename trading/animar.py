@@ -181,7 +181,7 @@ def efecto(escena, fr, t):
     if R.NEON and type(escena).__name__ not in ("Grafico", "Curva"):  # esas ya tienen su propio gráfico
         if getattr(escena, "dib", None):  # con dibujo: el dibujo es el protagonista, sin línea ni tarjetas
             pass
-        elif type(escena).__name__ in ("CTA", "CTAEdu", "Aviso", "Tarjetas"):  # mucho texto o botón: nada encima
+        elif type(escena).__name__ in ("CTA", "CTAEdu", "Aviso", "Tarjetas", "AnimTitulo"):  # títulos, mucho texto o botón: nada encima
             pass
         else:
             LINEA.aplicar(fr, getattr(escena, "t0", 0.0) + t)
@@ -278,6 +278,8 @@ class AnimTitulo(R.Escena):
 
     def cuadro(self, est, t):
         fr = self.base.copy()
+        if getattr(self, "t0", 0.0) == 0.0:
+            t = max(t, 1.3)  # primera escena: el título ya completo desde el primer cuadro (es la portada en Instagram)
         if self.num:
             e = _ease(t / 0.4)
             if e > 0:
